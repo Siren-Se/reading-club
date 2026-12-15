@@ -42,7 +42,7 @@
  if(seasonBook){seasonBook.addEventListener('click',e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||motion.matches||e.detail===0)return;e.preventDefault();if(seasonBook.classList.contains('opening'))return;seasonBook.classList.add('opening');setTimeout(()=>{seasonBook.classList.remove('opening');if(location.hash==='#seasons'||!location.hash)navigate('christmas-flight');},360);});}
 
  document.querySelector('[data-home-anchor]').addEventListener('click',e=>{e.preventDefault();$('about-club').focus({preventScroll:true});$('about-club').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
- function reset(){profile=null;$('reader-welcome').textContent='';$('library-status').textContent='Готується до відкриття';joined=false;stages=[];done=new Set();selected=null;['profile','logout','join','route','stage-detail'].forEach(x=>show(x,false));$('display-name').value='';renderTicket();$('stage-content').replaceChildren();$('stages').replaceChildren();$('season-status').textContent='Сезон готується до відкриття.';}
+ function reset(){profile=null;$('reader-welcome').textContent='';$('library-status').textContent='Готується до відкриття';joined=false;stages=[];done=new Set();selected=null;['profile','logout','join','route','stage-detail'].forEach(x=>show(x,false));$('display-name').value='';renderTicket();$('stage-content').replaceChildren();stageMessage('');$('stages').replaceChildren();$('season-status').textContent='Сезон готується до відкриття.';}
  async function refresh(){
  const token=++epoch;const u=check(await db.auth.getUser());if(token!==epoch)return;
  user=u?.user||null;reset();authChrome();$('login').disabled=false;
@@ -67,13 +67,46 @@
  const root=$('stages');root.replaceChildren();$('meter').max=Math.max(stages.length,1);$('meter').value=done.size;$('progress-text').textContent=done.size+' із '+stages.length+' етапів завершено';
  for(const s of stages){const b=document.createElement('button');b.type='button';b.className='stage';const num=document.createElement('span');num.textContent=String(s.stage_no).padStart(2,'0');const title=document.createElement('span');title.textContent=s.title;const sub=document.createElement('small');sub.textContent=s.reading_range;title.append(sub);const status=document.createElement('span');status.textContent=done.has(s.stage_no)?'ПРОЙДЕНО':'ВІДКРИТИ';b.append(num,title,status);b.addEventListener('click',run(()=>openStage(s)));root.append(b);}
  }
+ function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
+ function stageMessage(text,bad=false){$('stage-feedback').textContent=text;$('stage-feedback').classList.toggle('error',bad);}
+ function textSection(root,title,value){if(typeof value!=='string'&&!(Array.isArray(value)&&value.every(v=>typeof v==='string')))return;const block=el('section',undefined,'reading-block');block.append(el('h4',title));if(Array.isArray(value)){const ul=el('ul');for(const item of value)ul.append(el('li',item));block.append(ul);}else block.append(el('p',value));root.append(block);}
+ async function readerTools(root,content,s,token){
+ const uid=user?.id;if(!uid||!joined)return;
+ const base=t=>db.from(t).select('*').eq('user_id',uid).eq('season_id',season).eq('stage_no',s.stage_no).maybeSingle();
+ const [vr,jr]=await Promise.all([base('reader_votes'),base('journal_entries')]);
+ if(token!==epoch||selected!==s||user?.id!==uid)return;
+ let vote=check(vr),entry=check(jr);
+ const active=()=>token===epoch&&selected===s&&user?.id===uid&&joined;
+ const keys={user_id:uid,season_id:season,stage_no:s.stage_no};
+ const save=async(table,exists,payload)=>{let query=db.from(table);let result=await(exists?query.update(payload).eq('user_id',uid).eq('season_id',season).eq('stage_no',s.stage_no):query.insert({...keys,...payload}));if(!exists&&result.error?.code==='23505')result=await db.from(table).update(payload).eq('user_id',uid).eq('season_id',season).eq('stage_no',s.stage_no);check(result);};
+ if(typeof content.poll_question==='string'&&Array.isArray(content.poll_options)){
+ const form=el('form',undefined,'reading-block reading-form');const field=el('fieldset');field.append(el('legend',content.poll_question));const opts=content.poll_options.filter(v=>typeof v==='string');
+ for(const option of opts){const label=el('label',undefined,'vote-option');const input=el('input');input.type='radio';input.name='vote';input.value=option;input.checked=vote?.choice===option;input.required=true;label.append(input,el('span',option));field.append(label);}
+ const submit=el('button',vote?'Оновити відповідь':'Зберегти відповідь','primary');submit.type='submit';form.append(el('h4','Голосування'),field,submit,el('p','Твій вибір зберігається приватно. Спільні підсумки поки не відображаються.','fine'));
+ form.addEventListener('submit',async e=>{e.preventDefault();if(!active()||submit.disabled)return;const choice=new FormData(form).get('vote');if(!opts.includes(choice))return;submit.disabled=true;try{await save('reader_votes',!!vote,{choice});vote={choice};if(active()){submit.textContent='Оновити відповідь';stageMessage('Відповідь збережено.');}}catch(err){if(active())stageMessage('Не вдалося зберегти відповідь. Спробуй ще раз.',true);}finally{submit.disabled=false;}});
+ root.append(form);
+ }
+ const form=el('form',undefined,'reading-block reading-form');form.append(el('h4','Мій щоденник'),el('p',typeof content.journal_prompt==='string'?content.journal_prompt:'Запиши власні враження.'));
+ const field=(labelText,id,limit,value)=>{const label=el('label',labelText);label.htmlFor=id;const area=el('textarea');area.id=id;area.maxLength=limit;area.rows=4;area.value=value||'';form.append(label,area);return area;};
+ const notes=field('Мої думки','reader-notes',20000,entry?.notes);
+ const quote=field('Улюблена коротка цитата','reader-quote',2000,entry?.favorite_quote);
+ const label=el('label','Моя емоція');label.htmlFor='reader-emotion';const emotion=el('select');emotion.id='reader-emotion';
+ for(const [v,t] of [['','Не обрано'],['sad','Сум'],['anxious','Тривога'],['calm','Спокій'],['tender','Ніжність'],['happy','Радість'],['delighted','Захват'],['other','Інша емоція']]){const opt=el('option',t);opt.value=v;emotion.append(opt);}emotion.value=entry?.emotion||'';
+ const submit=el('button','Зберегти щоденник','primary');submit.type='submit';form.append(label,emotion,submit,el('p','Записи доступні лише тобі серед учасників клубу.','fine'));
+ form.addEventListener('submit',async e=>{e.preventDefault();if(!active()||submit.disabled)return;const payload={notes:notes.value,favorite_quote:quote.value,emotion:emotion.value||null};submit.disabled=true;try{await save('journal_entries',!!entry,payload);entry=payload;if(active())stageMessage('Щоденник збережено.');}catch(err){if(active())stageMessage('Не вдалося зберегти щоденник. Спробуй ще раз.',true);}finally{submit.disabled=false;}});root.append(form);
+ }
  async function openStage(s){
- const token=epoch;selected=s;show('stage-detail');$('stage-title').textContent=s.title;$('stage-range').textContent=s.reading_range;$('stage-content').replaceChildren();show('complete',false);
+ const token=epoch;selected=s;show('stage-detail');$('stage-title').textContent=s.title;$('stage-range').textContent=s.reading_range;$('stage-content').replaceChildren();stageMessage('');show('complete',false);
  const rows=check(await db.from('stage_materials').select('phase,content').eq('season_id',season).eq('stage_no',s.stage_no).order('phase',{ascending:false}));
  if(token!==epoch||selected!==s)return;
- if(!rows.length){$('stage-content').textContent='Матеріали цього етапу ще готуються.';}else{show('complete',!done.has(s.stage_no)&&rows.some(row=>row.phase==='before'));}
- for(const row of rows){const heading=document.createElement('h3');heading.textContent=row.phase==='before'?'Перед читанням':'Після читання';const section=document.createElement('div');section.className='material';section.append(heading);for(const [key,value] of Object.entries(row.content||{})){if(typeof value==='string'||Array.isArray(value)&&value.every(v=>typeof v==='string')){const p=document.createElement('p');p.textContent=Array.isArray(value)?value.join('\n• '):value;section.append(p);}}$('stage-content').append(section);}
- $('stage-detail').scrollIntoView({behavior:'smooth',block:'start'});
+ if(!rows.length){$('stage-content').textContent='Матеріали цього етапу ще готуються.';return;}
+ const before=rows.find(r=>r.phase==='before'),after=rows.find(r=>r.phase==='after');
+ if(before){const section=el('div',undefined,'material before-material');section.append(el('h3','Перед читанням'));textSection(section,'Вступ',before.content.intro);textSection(section,'На що звернути увагу',before.content.focus);$('stage-content').append(section);}
+ if(after&&done.has(s.stage_no)){const section=el('div',undefined,'material after-material');section.append(el('h3','Після читання'));textSection(section,'Між рядками',after.content.analysis);textSection(section,'Обговорімо',after.content.discussion);textSection(section,'Тематичне відкриття (ілюстрації готуються)',after.content.discovery);$('stage-content').append(section);await readerTools(section,after.content,s,token);}
+ else if(before){$('stage-content').append(el('p','Літературний розбір, голосування та щоденник відкриються після позначення етапу завершеним.','stage-lock'));show('complete',!done.has(s.stage_no));}
+ if(token!==epoch||selected!==s)return;
+ $('complete').textContent=s.stage_no===0?'Завершити знайомство':'Позначити прочитаним';
+ $('stage-detail').scrollIntoView({behavior:motion.matches?'auto':'smooth',block:'start'});
  }
  function loadAccount(){if(!refreshPending)refreshPending=refresh().finally(()=>{refreshPending=null;});return refreshPending;}
  async function boot(){
@@ -84,7 +117,7 @@
  $('logout').addEventListener('click',run(async()=>{check(await db.auth.signOut());++epoch;user=null;reset();authChrome();navigate('home');notice('Ти вийшла з акаунта.');}));
  $('profile-form').addEventListener('submit',run(async()=>{if(!user)return;const name=$('display-name').value.trim();if(!name||name.length>80)return;const first=!profile;const table=db.from('profiles');check(await(profile?table.update({display_name:name}).eq('user_id',user.id):table.insert({user_id:user.id,display_name:name})));await refresh();if(first)navigate('seasons');notice('Профіль збережено.');}));
  $('join').addEventListener('click',run(async()=>{if(!user||!profile||joined||$('join').disabled)return;$('join').disabled=true;try{const result=await db.from('memberships').insert({user_id:user.id,season_id:season});if(result.error&&result.error.code!=='23505')throw result.error;await refresh();if(joined)notice('Посадковий талон готовий.');}finally{$('join').disabled=false;}}));
- $('complete').addEventListener('click',run(async()=>{if(!user||!joined||!selected)return;const s=selected;check(await db.from('stage_progress').insert({user_id:user.id,season_id:season,stage_no:s.stage_no}));done.add(s.stage_no);renderStages();if(selected===s)await openStage(s);notice('Етап завершено.');}));
+ $('complete').addEventListener('click',run(async()=>{if(!user||!joined||!selected||$('complete').disabled)return;const s=selected,token=epoch;$('complete').disabled=true;try{const r=await db.from('stage_progress').insert({user_id:user.id,season_id:season,stage_no:s.stage_no});if(r.error&&r.error.code!=='23505')throw r.error;if(token!==epoch)return;done.add(s.stage_no);renderStages();if(selected===s){await openStage(s);stageMessage('Етап завершено.');}}finally{$('complete').disabled=false;}}));
  const params=new URLSearchParams(location.search);if(params.has('error')||params.has('error_description')){notice('Вхід не завершено. Перевір налаштування Telegram або спробуй ще раз.',true);history.replaceState(null,'',location.pathname);}
  db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){++epoch;user=null;reset();authChrome();navigate('home');}else if(event==='SIGNED_IN'&&session?.user?.id!==user?.id){setTimeout(()=>loadAccount().catch(fail),0);}});
  const session=check(await db.auth.getSession());if(session?.session)await loadAccount();else{authReady=true;$('login').disabled=false;authChrome();routeFromHash();}
