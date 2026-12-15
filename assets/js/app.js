@@ -10,14 +10,27 @@
  function check(r){if(r.error)throw r.error;return r.data;}
  function fail(e){notice('Не вдалося виконати дію. Спробуй ще раз або звернися до адміністратора.',true);console.warn('Reading Club:',e?.code||e?.name||'request failed');}
  function run(fn){return async event=>{event?.preventDefault();try{await fn();}catch(e){fail(e);}};}
+ function setView(name,{scroll=true}={}){
+ const allowed=['home','seasons','profile','christmas-flight'];
+ if(!allowed.includes(name)||(!user&&name!=='home'))name='home';
+ if(user&&!profile&&name!=='home'&&name!=='profile')name='profile';
+ for(const view of allowed)show('view-'+view,view===name);
+ for(const a of document.querySelectorAll('[data-nav]')){if(a.dataset.nav===(name==='christmas-flight'?'seasons':name))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+ if(scroll)window.scrollTo(0,0);
+ }
+ function navigate(name){if(location.hash!=='#'+name)location.hash=name;setView(name);}
+ function routeFromHash(){const name=location.hash.slice(1);setView(['home','seasons','profile','christmas-flight'].includes(name)?name:(user?(profile?'seasons':'profile'):'home'));}
+ function authChrome(){show('club-nav',!!user);show('enter-club',!!user);show('login',!user);document.body.classList.toggle('has-nav',!!user);}
+ function intro(){let seen=false;try{seen=sessionStorage.getItem('rc-intro-v2')==='1';}catch{}if(seen||new URLSearchParams(location.search).has('code')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;show('splash');const close=()=>{show('splash',false);try{sessionStorage.setItem('rc-intro-v2','1');}catch{}};$('skip-intro').addEventListener('click',close,{once:true});setTimeout(close,2700);}
+ window.addEventListener('hashchange',routeFromHash);
  function reset(){profile=null;joined=false;stages=[];done=new Set();selected=null;['profile','logout','join','boarding','route','stage-detail'].forEach(x=>show(x,false));$('display-name').value='';$('passenger').textContent='';$('stage-content').replaceChildren();$('stages').replaceChildren();$('season-status').textContent='Сезон готується до відкриття.';}
  async function refresh(){
  const token=++epoch;const u=check(await db.auth.getUser());if(token!==epoch)return;
- user=u?.user||null;reset();show('welcome',!user);$('login').disabled=false;
- if(!user)return;
+ user=u?.user||null;reset();authChrome();$('login').disabled=false;
+ if(!user){navigate('home');return;}
  show('profile');show('logout');
  let result=check(await db.from('profiles').select('display_name').eq('user_id',user.id).maybeSingle());
- if(token!==epoch)return;profile=result;
+ if(token!==epoch)return;profile=result;authChrome();routeFromHash();
  $('display-name').value=profile?.display_name||(typeof user.user_metadata?.name==='string'?user.user_metadata.name.slice(0,80):'');
  $('greeting').textContent=profile?'Вітаємо, '+profile.display_name+'!':'Створи свій читацький профіль';
  const s=check(await db.from('seasons').select('id').eq('id',season).maybeSingle());if(token!==epoch)return;
@@ -44,16 +57,17 @@
  $('stage-detail').scrollIntoView({behavior:'smooth',block:'start'});
  }
  async function boot(){
+ intro();
  if(!window.supabase){notice('Не вдалося завантажити сервіс входу. Онови сторінку.',true);return;}
  db=window.supabase.createClient(SUPABASE_URL,KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
  $('login').addEventListener('click',run(async()=>{const b=$('login');b.disabled=true;try{check(await db.auth.signInWithOAuth({provider:'custom:telegram',options:{redirectTo:REDIRECT}}));}finally{b.disabled=false;}}));
- $('logout').addEventListener('click',run(async()=>{check(await db.auth.signOut());++epoch;user=null;reset();show('welcome');notice('Ти вийшла з акаунта.');}));
- $('profile-form').addEventListener('submit',run(async()=>{if(!user)return;const name=$('display-name').value.trim();if(!name||name.length>80)return;const table=db.from('profiles');check(await(profile?table.update({display_name:name}).eq('user_id',user.id):table.insert({user_id:user.id,display_name:name})));await refresh();notice('Профіль збережено.');}));
+ $('logout').addEventListener('click',run(async()=>{check(await db.auth.signOut());++epoch;user=null;reset();authChrome();navigate('home');notice('Ти вийшла з акаунта.');}));
+ $('profile-form').addEventListener('submit',run(async()=>{if(!user)return;const name=$('display-name').value.trim();if(!name||name.length>80)return;const first=!profile;const table=db.from('profiles');check(await(profile?table.update({display_name:name}).eq('user_id',user.id):table.insert({user_id:user.id,display_name:name})));await refresh();if(first)navigate('seasons');notice('Профіль збережено.');}));
  $('join').addEventListener('click',run(async()=>{if(!user||!profile)return;check(await db.from('memberships').insert({user_id:user.id,season_id:season}));await refresh();notice('Посадковий талон створено.');}));
  $('complete').addEventListener('click',run(async()=>{if(!user||!joined||!selected)return;const s=selected;check(await db.from('stage_progress').insert({user_id:user.id,season_id:season,stage_no:s.stage_no}));done.add(s.stage_no);renderStages();await openStage(s);notice('Етап завершено.');}));
  const params=new URLSearchParams(location.search);if(params.has('error')||params.has('error_description')){notice('Вхід не завершено. Перевір налаштування Telegram або спробуй ще раз.',true);history.replaceState(null,'',location.pathname);}
- db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){++epoch;user=null;reset();show('welcome');}else if(event==='SIGNED_IN'&&session?.user?.id!==user?.id){setTimeout(()=>refresh().catch(fail),0);}});
- const session=check(await db.auth.getSession());if(session?.session)await refresh();else{$('login').disabled=false;show('welcome');}
+ db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){++epoch;user=null;reset();authChrome();navigate('home');}else if(event==='SIGNED_IN'&&session?.user?.id!==user?.id){setTimeout(()=>refresh().catch(fail),0);}});
+ const session=check(await db.auth.getSession());if(session?.session)await refresh();else{$('login').disabled=false;authChrome();routeFromHash();}
  }
  boot().catch(fail);
 })();
