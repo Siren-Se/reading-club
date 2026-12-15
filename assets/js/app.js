@@ -74,6 +74,22 @@
  for(const [group,relations] of groups){const valid=relations.filter(r=>cards.has(r.a)&&cards.has(r.b));if(!valid.length)continue;const box=el('section',undefined,'family-branch');box.append(el('h4',group));for(const r of valid){const line=el('div',undefined,'family-relation');line.append(el('strong',cards.get(r.a).name),el('span',r.label),el('strong',cards.get(r.b).name));box.append(line);}tree.append(box);}
  if(!tree.childElementCount)tree.append(el('p','Родинні зв’язки з’являться разом із досьє.','fine'));
  }
+ function renderStoryAtlas(){
+ const svg=$('story-coordinates'),root=$('story-route-stops'),detail=$('story-route-detail');svg.replaceChildren();root.replaceChildren();detail.replaceChildren();show('story-route-detail',false);
+ const rows=joined?journeyRows.filter(r=>done.has(r.stage_no)).slice().sort((a,b)=>a.stage_no-b.stage_no):[], points=new Map();
+ for(const row of rows)for(const p of Array.isArray(row.content?.route_stops)?row.content.route_stops:[]){if(p&&typeof p.id==='string'&&typeof p.name==='string'&&typeof p.lat==='number'&&Number.isFinite(p.lat)&&typeof p.lon==='number'&&Number.isFinite(p.lon)&&p.lat>=-90&&p.lat<=90&&p.lon>=-180&&p.lon<=180)points.set(p.id,{...p,stage:row.stage_no});}
+ const list=[...points.values()],ns='http://www.w3.org/2000/svg';
+ const graphic=(tag,attrs)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));svg.append(e);return e;};
+ const project=(lat,lon)=>[18+(lon+100)*2.36,12+(60-lat)*1.62];
+ for(let lon=-90;lon<=20;lon+=20){const [x]=project(0,lon);graphic('line',{x1:x,y1:8,x2:x,y2:177,stroke:'#668074','stroke-opacity':'.35'});}
+ for(let lat=-40;lat<=60;lat+=20){const [,y]=project(lat,0);graphic('line',{x1:8,y1:y,x2:312,y2:y,stroke:'#668074','stroke-opacity':'.35'});}
+ const marks=[],buttons=[];
+ const select=(p,i)=>{for(let k=0;k<buttons.length;k++){buttons[k].setAttribute('aria-pressed',String(k===i));marks[k].setAttribute('r',k===i?'6':'3.5');}detail.replaceChildren(el('h4',p.name),el('p',(p.country||'')+' · '+(p.mode||''),'fine'),el('p',p.note||''),el('p','Відкрито після етапу '+String(p.stage).padStart(2,'0'),'fine'));show('story-route-detail',true);};
+ list.forEach((p,i)=>{const [x,y]=project(p.lat,p.lon);const marker=graphic('circle',{cx:x,cy:y,r:3.5,fill:'#e0bd79',stroke:'#193c30','stroke-width':1});marks.push(marker);const b=el('button',String(i+1).padStart(2,'0')+' · '+p.name,'atlas-stop');b.type='button';b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>select(p,i));buttons.push(b);root.append(b);});
+ $('story-route-status').textContent=list.length?'Відкриті сюжетні точки: '+list.length:'Сюжетні точки відкриються після відповідних етапів читання.';
+ if(!list.length){const t=graphic('text',{x:160,y:92,'text-anchor':'middle',fill:'#d9bb82','font-size':11});t.textContent='STORY ATLAS';}
+ if(list.length)select(list[list.length-1],list.length-1);
+ }
  function renderJourney(){
  const stops=$('journey-stops'),memories=$('memory-grid'),notes=$('character-notes'),detail=$('journey-detail');stops.replaceChildren();memories.replaceChildren();notes.replaceChildren();detail.replaceChildren();show('journey-detail',false);
  const items=joined?stages:[];const available=new Map(journeyRows.filter(r=>done.has(r.stage_no)).map(r=>[r.stage_no,r.content||{}]));const total=items.length||11;
@@ -85,7 +101,7 @@
  const tile=el('article',undefined,'memory-stamp');tile.dataset.unlocked=String(!!material);tile.append(el('span',String(num).padStart(2,'0'),'stamp-number'),stampArt(num,!!material),el('strong',typeof material?.discovery==='string'?material.discovery:'Спогад ще закрито'));memories.append(tile);
  }
  for(const s of items){const m=available.get(s.stage_no);if(!m||!Array.isArray(m.discussion))continue;const questions=m.discussion.filter(x=>typeof x==='string'&&/Моллі|Ендрю|геро[їяів]|герої|попутник/iu.test(x));if(!questions.length)continue;const card=el('details',undefined,'character-entry');card.append(el('summary',s.title));const ul=el('ul');for(const q of questions)ul.append(el('li',q));card.append(ul);notes.append(card);}
- if(!notes.childElementCount)notes.append(el('p',joined?'Нотатки з’являться після завершення відповідних етапів.':'Нотатки відкриються після приєднання до сезону та читання.','fine'));renderArchive();renderDossiers();
+ if(!notes.childElementCount)notes.append(el('p',joined?'Нотатки з’являться після завершення відповідних етапів.':'Нотатки відкриються після приєднання до сезону та читання.','fine'));renderArchive();renderDossiers();renderStoryAtlas();
  }
  async function loadJourney(){
  const revision=++journeyRevision,token=epoch,uid=user?.id;
@@ -224,7 +240,7 @@
  if(!rows.length){$('stage-content').textContent='Матеріали цього етапу ще готуються.';return;}
  const before=rows.find(r=>r.phase==='before'),after=rows.find(r=>r.phase==='after');
  if(before){const section=el('div',undefined,'material before-material');section.append(el('h3','Перед читанням'));textSection(section,'Вступ',before.content.intro);textSection(section,'На що звернути увагу',before.content.focus);$('stage-content').append(section);}
- if(after&&done.has(s.stage_no)){const section=el('div',undefined,'material after-material');section.append(el('h3','Після читання'));textSection(section,'Між рядками',after.content.analysis);textSection(section,'Обговорімо',after.content.discussion);textSection(section,'Тематичне відкриття (ілюстрації готуються)',after.content.discovery);textSection(section,'Літературна майстерня',after.content.editorial);if(Array.isArray(after.content.character_cards)||Array.isArray(after.content.character_updates)){const jump=el('button','Переглянути оновлені досьє','plain');jump.type='button';jump.addEventListener('click',()=>{$('terminal-characters').scrollIntoView({behavior:motion.matches?'auto':'smooth',block:'start'});});section.append(jump);}if(Array.isArray(after.content.archive_links)){const refs=el('div',undefined,'reading-block archive-source');refs.append(el('h4','Додаткове читання · можливі спойлери'));for(const item of after.content.archive_links){const a=archiveLink(item);if(a)refs.append(a);}section.append(refs);}$('stage-content').append(section);await readerTools(section,after.content,s,token,revision);}
+ if(after&&done.has(s.stage_no)){const section=el('div',undefined,'material after-material');section.append(el('h3','Після читання'));textSection(section,'Між рядками',after.content.analysis);textSection(section,'Обговорімо',after.content.discussion);textSection(section,'Тематичне відкриття (ілюстрації готуються)',after.content.discovery);textSection(section,'Літературна майстерня',after.content.editorial);if(Array.isArray(after.content.route_stops)){const jump=el('button','Переглянути сюжетні зупинки','plain');jump.type='button';jump.addEventListener('click',()=>{$('story-coordinates').scrollIntoView({behavior:motion.matches?'auto':'smooth',block:'start'});});section.append(jump);}if(Array.isArray(after.content.character_cards)||Array.isArray(after.content.character_updates)){const jump=el('button','Переглянути оновлені досьє','plain');jump.type='button';jump.addEventListener('click',()=>{$('terminal-characters').scrollIntoView({behavior:motion.matches?'auto':'smooth',block:'start'});});section.append(jump);}if(Array.isArray(after.content.archive_links)){const refs=el('div',undefined,'reading-block archive-source');refs.append(el('h4','Додаткове читання · можливі спойлери'));for(const item of after.content.archive_links){const a=archiveLink(item);if(a)refs.append(a);}section.append(refs);}$('stage-content').append(section);await readerTools(section,after.content,s,token,revision);}
  else if(before){$('stage-content').append(el('p','Літературний розбір, голосування та щоденник відкриються після позначення етапу завершеним.','stage-lock'));show('complete',!done.has(s.stage_no));}
  if(token!==epoch||revision!==stageRevision||selected!==s)return;
  $('complete').textContent=s.stage_no===0?'Завершити знайомство':'Позначити прочитаним';
