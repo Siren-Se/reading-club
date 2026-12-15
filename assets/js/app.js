@@ -201,9 +201,9 @@
  if(token!==epoch)return;profile=result;authReady=true;authChrome();if(!profile)navigate('profile');else routeFromHash();$('reader-welcome').textContent=profile?'Раді бачити тебе, '+profile.display_name+'!':'';
  $('display-name').value=profile?.display_name||(typeof user.user_metadata?.name==='string'?user.user_metadata.name.slice(0,80):'');
  $('greeting').textContent=profile?'Вітаємо, '+profile.display_name+'!':'Створи свій читацький профіль';
- const s=check(await db.from('seasons').select('id').eq('id',season).maybeSingle());if(token!==epoch)return;
+ const s=check(await db.from('seasons').select('id,published').eq('id',season).maybeSingle());if(token!==epoch)return;
  if(!s){$('season-status').textContent='Сезон ще не відкрито. Профіль можна створити вже зараз.';return;}
- $('season-status').textContent='Сезон відкрито. Читай у своєму темпі.';$('library-status').textContent='Відкрито для читачів';
+ $('season-status').textContent=s.published?'Сезон відкрито. Читай у своєму темпі.':'Твій приватний тестовий доступ активовано. Отримай квиток і читай у своєму темпі.';$('library-status').textContent=s.published?'Відкрито для читачів':'Приватний тестовий доступ';
  if(!profile){$('season-status').textContent='Спочатку збережи читацьке ім’я.';return;}
  const m=check(await db.from('memberships').select('season_id').eq('user_id',user.id).eq('season_id',season).maybeSingle());if(token!==epoch)return;
  joined=!!m;show('join',!joined);renderTicket();show('route',joined);
