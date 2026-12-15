@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#193c30">
+<meta name="referrer" content="no-referrer">
+<title>Reading Club · Книжковий клуб</title>
+<link rel="stylesheet" href="./assets/css/site.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+<script defer src="./assets/js/app.js"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="./" aria-label="Reading Club, головна"><span class="brand-mark">✦</span><span>READING CLUB<small>КНИЖКОВИЙ КЛУБ</small></span></a><button id="logout" class="plain" hidden>Вийти</button></header>
+<main>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<section id="welcome" class="hero">
+<div class="eyebrow">ЛІТЕРАТУРНІ ПОДОРОЖІ · СЕЗОН 01</div>
+<h1>Історії, які<br>ми читаємо <em>разом.</em></h1>
+<p>Спільні читання у власному темпі, розмови між рядками та маленькі спогади про великі історії.</p>
+<button id="login" class="primary" disabled>Увійти через Telegram ↗</button>
+<p class="fine">Без пароля, електронної пошти та обов'язкових завдань.</p>
+</section>
+<section id="profile" class="panel" hidden>
+<div class="eyebrow">ОСОБИСТИЙ КАБІНЕТ</div><h2 id="greeting">Вітаємо!</h2>
+<form id="profile-form"><label for="display-name">Читацьке ім’я</label><input id="display-name" maxlength="80" required autocomplete="nickname"><button class="primary" type="submit">Зберегти профіль</button></form>
+<p class="fine">Твоє ім’я та записи не публікуються автоматично.</p>
+</section>
+<section class="season panel">
+<div class="eyebrow">01 / ЗИМОВИЙ СЕЗОН</div>
+<div class="ticket"><span>ORD</span><span aria-hidden="true">· · · ✈ · · ·</span><span>DUB</span></div>
+<h2>Рейс до Різдва</h2><p>«Святковий роман» · Кетрін Волш</p>
+<p>Одна книжка. Одна подорож. Безліч спогадів.</p>
+<div id="season-status" class="fine">Сезон готується до відкриття.</div>
+<button id="join" class="primary" hidden>Отримати посадковий талон</button>
+<div id="boarding" class="boarding" hidden><div class="eyebrow">BOARDING PASS · XMAS 001</div><strong id="passenger"></strong><div class="ticket"><span>ORD</span><span>✈</span><span>DUB</span></div><div class="barcode" aria-hidden="true"></div></div>
+</section>
+<section id="route" class="panel" hidden><div class="eyebrow">МАРШРУТ ЧИТАННЯ</div><h2>Твоя подорож</h2><progress id="meter" value="0" max="1"></progress><p id="progress-text"></p><div id="stages"></div></section>
+<section id="stage-detail" class="panel" hidden><div class="eyebrow">ЕТАП ЧИТАННЯ</div><h2 id="stage-title"></h2><p id="stage-range"></p><div id="stage-content"></div><button id="complete" class="primary" hidden>Позначити прочитаним</button></section>
+<section class="panel"><div class="eyebrow">НАШІ ПРИНЦИПИ</div><h2>Читай. Відчувай. Обговорюй.</h2><p>Тут немає перегонів. Особисті нотатки приватні, участь у завданнях добровільна, а матеріали після читання відкриваються за твоїм прогресом.</p><a href="https://t.me/BetweenPagesClubBot" target="_blank" rel="noopener noreferrer">Наш Telegram-бот ↗</a></section>
+</main>
+<footer><span>Reading Club · 2026</span><a href="./privacy.html">Конфіденційність</a></footer>
+</body>
+</html>
