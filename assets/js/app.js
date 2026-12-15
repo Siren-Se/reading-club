@@ -5,7 +5,7 @@
  const KEY='sb_publishable_Da-mtVkijGC4mG27Tl0Whg_f9Vk2HOO';
  const REDIRECT='https://siren-se.github.io/reading-club/';
  const season='christmas-flight';
- let db,user=null,profile=null,joined=false,stages=[],done=new Set(),selected=null,epoch=0,authReady=false,refreshPending=null,currentView=null,journeyRevision=0,journeyRows=[],personalRevision=0,journalRevision=0,personalJournal=[],personalReview=null,personalCapsule=null,capsuleSealed=false,personalReady=false,journalReady=false;
+ let db,user=null,profile=null,joined=false,stages=[],done=new Set(),selected=null,epoch=0,authReady=false,refreshPending=null,currentView=null,journeyRevision=0,journeyRows=[],personalRevision=0,journalRevision=0,personalJournal=[],personalReview=null,personalCapsule=null,capsuleSealed=false,capsuleStatusReady=false,personalReady=false,journalReady=false;
  function notice(message='',bad=false){$('notice').textContent=message;$('notice').classList.toggle('error',bad);show('notice',!!message);}
  function check(r){if(r.error)throw r.error;return r.data;}
  function fail(e){notice('Не вдалося виконати дію. Спробуй ще раз або звернися до адміністратора.',true);console.warn('Reading Club:',e?.code||e?.name||'request failed');}
@@ -68,7 +68,7 @@
  function finalReached(){return joined&&stages.some(s=>s.is_final&&done.has(s.stage_no));}
  function personalActive(token,uid){return token===epoch&&uid===user?.id&&joined;}
  function personalFeedback(id,message,bad=false){$(id).textContent=message;$(id).classList.toggle('error',bad);}
- function resetPersonal(){++personalRevision;++journalRevision;personalJournal=[];personalReview=null;personalCapsule=null;capsuleSealed=false;personalReady=false;journalReady=false;renderCapsule();renderEmotions();renderReview();renderAlbum();}
+ function resetPersonal(){++personalRevision;++journalRevision;personalJournal=[];personalReview=null;personalCapsule=null;capsuleSealed=false;capsuleStatusReady=false;personalReady=false;journalReady=false;renderCapsule();renderEmotions();renderReview();renderAlbum();}
  function renderCapsule(){
  const root=$('capsule-content');root.replaceChildren();personalFeedback('capsule-feedback','');
  if(!joined){root.append(el('p','Спочатку отримай квиток до клубу.','fine'));return;}
@@ -77,12 +77,13 @@
  if(!personalCapsule){root.append(el('p','До завершення історії лист не було запечатано. Тепер створити капсулу вже не можна.','fine'));return;}
  const letter=el('div',undefined,'capsule-letter');letter.append(el('h3','Лист від тебе з минулого'));for(const [key,label] of capsuleFields){if(typeof personalCapsule.answers?.[key]==='string')textSection(letter,label,personalCapsule.answers[key]);}root.append(letter);return;
  }
+ if(!capsuleStatusReady){const retry=el('button','Перевірити статус листа','plain');retry.type='button';retry.addEventListener('click',run(()=>loadCapsuleStatus()));root.append(el('p','Перевіряємо, чи лист уже запечатано.','fine'),retry);return;}
  if(capsuleSealed){root.append(el('p','✦ Твій лист запечатано. Він відкриється після фінального етапу.','capsule-sealed'));return;}
  const form=el('form',undefined,'reading-form');const inputs={};
  for(const [key,labelText] of capsuleFields){const label=el('label',labelText),area=el('textarea');area.id='capsule-'+key;label.htmlFor=area.id;area.rows=3;area.maxLength=2000;inputs[key]=area;form.append(label,area);}
  const confirm=el('label',undefined,'vote-option');const tick=el('input');tick.type='checkbox';tick.required=true;confirm.append(tick,el('span','Розумію: після запечатування лист не можна редагувати.'));const button=el('button','Запечатати лист','primary');button.type='submit';form.append(confirm,button,el('p','Якщо лист уже запечатано в іншому сеансі, повторне збереження не замінить його.','fine'));
  const token=epoch,uid=user?.id;
- form.addEventListener('submit',async e=>{e.preventDefault();if(!personalActive(token,uid)||finalReached()||button.disabled||!tick.checked)return;const answers=Object.fromEntries(Object.entries(inputs).map(([k,a])=>[k,a.value.trim()]));if(!Object.values(answers).some(Boolean)){personalFeedback('capsule-feedback','Напиши хоча б одну відповідь.',true);return;}button.disabled=true;try{const result=await db.from('time_capsules').insert({user_id:uid,season_id:season,answers});if(result.error&&result.error.code!=='23505')throw result.error;if(!personalActive(token,uid))return;capsuleSealed=true;renderCapsule();personalFeedback('capsule-feedback',result.error?'Лист уже був запечатаний. Попередню версію збережено.':'Лист запечатано.');}catch(err){if(personalActive(token,uid))personalFeedback('capsule-feedback','Не вдалося запечатати лист. Перевір прогрес або онови сторінку.',true);}finally{button.disabled=false;}});root.append(form);
+ form.addEventListener('submit',async e=>{e.preventDefault();if(!personalActive(token,uid)||finalReached()||button.disabled||!tick.checked)return;const answers=Object.fromEntries(Object.entries(inputs).map(([k,a])=>[k,a.value.trim()]));if(!Object.values(answers).some(Boolean)){personalFeedback('capsule-feedback','Напиши хоча б одну відповідь.',true);return;}button.disabled=true;try{const result=await db.from('time_capsules').insert({user_id:uid,season_id:season,answers});if(result.error&&result.error.code!=='23505')throw result.error;if(!personalActive(token,uid))return;capsuleSealed=true;capsuleStatusReady=true;renderCapsule();personalFeedback('capsule-feedback',result.error?'Лист уже був запечатаний. Попередню версію збережено.':'Лист запечатано.');}catch(err){if(personalActive(token,uid))personalFeedback('capsule-feedback','Не вдалося запечатати лист. Перевір прогрес або онови сторінку.',true);}finally{button.disabled=false;}});root.append(form);
  }
  function renderEmotions(){
  const grid=$('emotion-grid'),summary=$('emotion-summary');grid.replaceChildren();summary.replaceChildren();const items=joined?stages:[],total=items.length||11;
@@ -116,10 +117,15 @@
  const rev=++journalRevision,token=epoch,uid=user?.id;if(!joined||!uid)return;
  try{const rows=check(await db.from('journal_entries').select('stage_no,notes,favorite_quote,emotion').eq('user_id',uid).eq('season_id',season));if(rev!==journalRevision||!personalActive(token,uid))return;personalJournal=rows.filter(x=>done.has(x.stage_no));journalReady=true;renderEmotions();renderAlbum();}catch(e){if(rev===journalRevision&&personalActive(token,uid))personalFeedback('emotion-status','Не вдалося завантажити щоденник. Онови сторінку.',true);}
  }
+ async function loadCapsuleStatus(){
+ const token=epoch,uid=user?.id,rev=personalRevision;if(!joined||!uid||finalReached())return;
+ try{const value=check(await db.rpc('my_capsule_status',{p_season:season}));if(rev!==personalRevision||!personalActive(token,uid)||finalReached())return;capsuleSealed=capsuleSealed||value===true;capsuleStatusReady=true;renderCapsule();}
+ catch(e){if(rev===personalRevision&&personalActive(token,uid)&&!finalReached())personalFeedback('capsule-feedback','Не вдалося перевірити статус листа. Спробуй ще раз.',true);}
+ }
  async function loadPersonal(){
  const rev=++personalRevision,token=epoch,uid=user?.id;if(!joined||!uid)return;
  renderEmotions();renderCapsule();renderReview();renderAlbum();
- const jobs=[loadJournals()];
+ const jobs=[loadJournals()];if(!finalReached())jobs.push(loadCapsuleStatus());
  if(finalReached()){jobs.push((async()=>{try{const [cap,review]=await Promise.all([db.from('time_capsules').select('answers,sealed_at').eq('user_id',uid).eq('season_id',season).maybeSingle(),db.from('reviews').select('rating,body').eq('user_id',uid).eq('season_id',season).maybeSingle()]);if(rev!==personalRevision||!personalActive(token,uid))return;personalCapsule=check(cap);personalReview=check(review);personalReady=true;renderCapsule();renderReview();renderAlbum();}catch(e){if(rev===personalRevision&&personalActive(token,uid)){$('album-status').textContent='Не вдалося завантажити альбом. Онови сторінку.';personalFeedback('capsule-feedback','Не вдалося відкрити капсулу.',true);}}})());}
  await Promise.all(jobs);
  }
@@ -163,9 +169,13 @@
  if(typeof content.poll_question==='string'&&Array.isArray(content.poll_options)){
  const form=el('form',undefined,'reading-block reading-form');const field=el('fieldset');field.append(el('legend',content.poll_question));const opts=content.poll_options.filter(v=>typeof v==='string');
  for(const option of opts){const label=el('label',undefined,'vote-option');const input=el('input');input.type='radio';input.name='vote';input.value=option;input.checked=vote?.choice===option;input.required=true;label.append(input,el('span',option));field.append(label);}
- const submit=el('button',vote?'Оновити відповідь':'Зберегти відповідь','primary');submit.type='submit';form.append(el('h4','Голосування'),field,submit,el('p','Твій вибір зберігається приватно. Спільні підсумки поки не відображаються.','fine'));
- form.addEventListener('submit',async e=>{e.preventDefault();if(!active()||submit.disabled)return;const choice=new FormData(form).get('vote');if(!opts.includes(choice))return;submit.disabled=true;try{await save('reader_votes',!!vote,{choice});vote={choice};if(active()){submit.textContent='Оновити відповідь';stageMessage('Відповідь збережено.');}}catch(err){if(active())stageMessage('Не вдалося зберегти відповідь. Спробуй ще раз.',true);}finally{submit.disabled=false;}});
- root.append(form);
+ const submit=el('button',vote?'Оновити відповідь':'Зберегти відповідь','primary');submit.type='submit';const summary=el('div',undefined,'poll-summary');summary.setAttribute('aria-live','polite');
+ const renderPoll=async()=>{if(!active()||!vote)return;summary.replaceChildren(el('p','Завантажуємо спільні результати…','fine'));try{const data=check(await db.rpc('reading_poll_summary',{p_season:season,p_stage:s.stage_no}));if(!active())return;summary.replaceChildren();if(!data?.ready||!Array.isArray(data.options)||!Number.isInteger(data.total)||data.total<5){summary.append(el('p','Спільні підсумки з’являться після щонайменше п’яти дійсних відповідей.','fine'));return;}
+ summary.append(el('h4','Як відповіли читачі'),el('p','Усього відповідей: '+data.total,'fine'));for(const option of data.options){if(!opts.includes(option.choice)||!Number.isInteger(option.count)||option.count<0||option.count>data.total)continue;const row=el('div',undefined,'poll-result'),meter=el('progress');meter.max=data.total;meter.value=option.count;meter.setAttribute('aria-label',option.choice);row.append(el('span',option.choice),meter,el('strong',Math.round(option.count/data.total*100)+'%'));summary.append(row);}
+ }catch(err){if(active())summary.replaceChildren(el('p','Не вдалося завантажити спільні результати.','fine'));}};
+ form.append(el('h4','Голосування'),field,submit,el('p','Імена та індивідуальні відповіді інших учасників не відображаються. Після п’яти відповідей доступні загальні підсумки.','fine'),summary);
+ form.addEventListener('submit',async e=>{e.preventDefault();if(!active()||submit.disabled)return;const choice=new FormData(form).get('vote');if(!opts.includes(choice))return;submit.disabled=true;try{await save('reader_votes',!!vote,{choice});vote={choice};if(active()){submit.textContent='Оновити відповідь';stageMessage('Відповідь збережено.');await renderPoll();}}catch(err){if(active())stageMessage('Не вдалося зберегти відповідь. Спробуй ще раз.',true);}finally{submit.disabled=false;}});
+ root.append(form);if(vote)void renderPoll();
  }
  const form=el('form',undefined,'reading-block reading-form');form.append(el('h4','Мій щоденник'),el('p',typeof content.journal_prompt==='string'?content.journal_prompt:'Запиши власні враження.'));
  const field=(labelText,id,limit,value)=>{const label=el('label',labelText);label.htmlFor=id;const area=el('textarea');area.id=id;area.maxLength=limit;area.rows=4;area.value=value||'';form.append(label,area);return area;};
