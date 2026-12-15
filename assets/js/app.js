@@ -5,7 +5,7 @@
  const KEY='sb_publishable_Da-mtVkijGC4mG27Tl0Whg_f9Vk2HOO';
  const REDIRECT='https://siren-se.github.io/reading-club/';
  const season='christmas-flight';
- let db,user=null,profile=null,joined=false,stages=[],done=new Set(),selected=null,epoch=0,authReady=false,refreshPending=null;
+ let db,user=null,profile=null,joined=false,stages=[],done=new Set(),selected=null,epoch=0,authReady=false,refreshPending=null,currentView=null;
  function notice(message='',bad=false){$('notice').textContent=message;$('notice').classList.toggle('error',bad);show('notice',!!message);}
  function check(r){if(r.error)throw r.error;return r.data;}
  function fail(e){notice('Не вдалося виконати дію. Спробуй ще раз або звернися до адміністратора.',true);console.warn('Reading Club:',e?.code||e?.name||'request failed');}
@@ -16,15 +16,21 @@
  if(user&&!profile&&name!=='home'&&name!=='profile')name='profile';
  if(name!=='christmas-flight'){selected=null;show('stage-detail',false);}
  if(authReady&&location.hash&&location.hash!=='#'+name)history.replaceState(null,'',location.pathname+location.search+'#'+name);
- for(const view of allowed)show('view-'+view,view===name);
+ const changed=currentView!==name;currentView=name;
+ for(const view of allowed){const el=$('view-'+view);show('view-'+view,view===name);if(view!==name)el.classList.remove('page-enter');}
+ if(changed){const active=$('view-'+name);active.classList.remove('page-enter');void active.offsetWidth;active.classList.add('page-enter');}
+ document.body.classList.toggle('home-visible',name==='home');
  for(const a of document.querySelectorAll('[data-nav]')){if(a.dataset.nav===(name==='christmas-flight'?'seasons':name))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
- if(scroll)window.scrollTo(0,0);
+ if(scroll&&changed)window.scrollTo(0,0);
  }
  function navigate(name){if(location.hash!=='#'+name)location.hash=name;setView(name);}
  function routeFromHash(){if(!authReady)return;const name=location.hash.slice(1);setView(['home','seasons','profile','christmas-flight'].includes(name)?name:(user?(profile?'seasons':'profile'):'home'));}
  function authChrome(){show('club-nav',!!user);show('enter-club',!!user);show('login',!user);document.body.classList.toggle('has-nav',!!user);}
- function intro(){let seen=false;try{seen=sessionStorage.getItem('rc-intro-v4')==='1';}catch{}if(seen||new URLSearchParams(location.search).has('code')||new URLSearchParams(location.search).has('error')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const prior=document.activeElement;const blocks=['site-header','site-main','site-footer','club-nav'].map($);blocks.forEach(e=>e.inert=true);show('splash');$('skip-intro').focus({preventScroll:true});let closed=false;const close=()=>{if(closed)return;closed=true;$('splash').classList.add('leaving');try{sessionStorage.setItem('rc-intro-v4','1');}catch{}setTimeout(()=>{show('splash',false);blocks.forEach(e=>e.inert=false);if(prior&&prior!==document.body&&prior.isConnected)prior.focus({preventScroll:true});else document.querySelector('.brand')?.focus({preventScroll:true});},350);};$('skip-intro').addEventListener('click',close,{once:true});$('splash').addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Tab'){e.preventDefault();$('skip-intro').focus();}});setTimeout(close,2350);}
+ function intro(force=false){if(!$('splash').hidden)return;let seen=false;try{seen=sessionStorage.getItem('rc-intro-v5')==='1';}catch{}if(!force&&(seen||new URLSearchParams(location.search).has('code')||new URLSearchParams(location.search).has('error')||matchMedia('(prefers-reduced-motion: reduce)').matches))return;$('splash').classList.remove('leaving');const prior=document.activeElement;const blocks=['site-header','site-main','site-footer','club-nav'].map($);blocks.forEach(e=>e.inert=true);show('splash');$('skip-intro').focus({preventScroll:true});let closed=false;const close=()=>{if(closed)return;closed=true;$('splash').classList.add('leaving');try{sessionStorage.setItem('rc-intro-v4','1');}catch{}setTimeout(()=>{show('splash',false);blocks.forEach(e=>e.inert=false);if(prior&&prior!==document.body&&prior.isConnected)prior.focus({preventScroll:true});else document.querySelector('.brand')?.focus({preventScroll:true});},350);};$('skip-intro').addEventListener('click',close,{once:true});$('splash').addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Tab'){e.preventDefault();$('skip-intro').focus();}});setTimeout(close,2350);}
  window.addEventListener('hashchange',routeFromHash);
+ $('replay-intro').addEventListener('click',()=>intro(true));
+ document.addEventListener('visibilitychange',()=>document.body.classList.toggle('motion-paused',document.hidden));
+ document.body.classList.add('home-visible');
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  const scene=$('library-scene');
  if(scene){scene.addEventListener('pointermove',e=>{if(motion.matches||e.pointerType==='touch')return;const b=scene.getBoundingClientRect();if(!b.width||!b.height)return;scene.style.setProperty('--rx',((.5-(e.clientY-b.top)/b.height)*7).toFixed(2)+'deg');scene.style.setProperty('--ry',(((e.clientX-b.left)/b.width-.5)*9).toFixed(2)+'deg');});scene.addEventListener('pointerleave',()=>{scene.style.setProperty('--rx','0deg');scene.style.setProperty('--ry','0deg');});}
