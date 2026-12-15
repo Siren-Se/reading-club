@@ -53,6 +53,27 @@
  for(let i=1;i<=10;i++){const item=flights.get(i),card=el('article',undefined,'flight-card');card.dataset.unlocked=String(!!item);card.append(el('small','FLIGHT '+String(i).padStart(2,'0')),el('strong',item?item.title:'◇'));if(item){card.append(el('p',item.chapter),el('p',item.note));}else card.append(el('p','Спогад закрито','fine'));root.append(card);}
  for(const row of rows){const data=row.content;if(!Array.isArray(data?.archive_links))continue;const section=el('section',undefined,'archive-source');section.append(el('h3',typeof data.archive_heading==='string'?data.archive_heading:'Додаткові матеріали'));if(typeof data.archive_note==='string')section.append(el('p',data.archive_note));for(const item of data.archive_links){const a=archiveLink(item);if(a)section.append(a);}extras.append(section);}
  }
+ function renderDossiers(){
+ const root=$('character-dossiers'),tree=$('family-tree');root.replaceChildren();tree.replaceChildren();
+ const rows=joined?journeyRows.filter(r=>done.has(r.stage_no)).slice().sort((a,b)=>a.stage_no-b.stage_no):[];
+ const cards=new Map(),updates=new Map(),groups=new Map();
+ for(const row of rows){
+ const content=row.content||{};
+ for(const card of Array.isArray(content.character_cards)?content.character_cards:[]){if(card&&typeof card.id==='string'&&typeof card.name==='string')cards.set(card.id,card);}
+ for(const u of Array.isArray(content.character_updates)?content.character_updates:[]){if(u&&typeof u.id==='string'&&typeof u.note==='string'){if(!updates.has(u.id))updates.set(u.id,[]);updates.get(u.id).push({stage:row.stage_no,note:u.note});}}
+ for(const r of Array.isArray(content.family_links)?content.family_links:[]){if(r&&typeof r.group==='string'&&typeof r.a==='string'&&typeof r.b==='string'&&typeof r.label==='string'){if(!groups.has(r.group))groups.set(r.group,[]);groups.get(r.group).push(r);}}
+ }
+ if(!cards.size)root.append(el('p','Паспорти відкриються після першого етапу читання.','fine'));
+ for(const card of cards.values()){
+ const item=el('details',undefined,'dossier-card'),head=el('summary'),mark=el('span',card.name.split(/\s+/).map(x=>x[0]).slice(0,2).join(''),'dossier-monogram'),titles=el('span',undefined,'dossier-title');
+ titles.append(el('strong',card.name),el('small',card.role||''));head.append(mark,titles);item.append(head);
+ const body=el('div',undefined,'dossier-body');if(typeof card.fact==='string')textSection(body,'Відомості про героя',card.fact);if(typeof card.question==='string')textSection(body,'Запитання для роздумів',card.question);
+ const notes=updates.get(card.id)||[];for(const note of notes)textSection(body,'Етап '+String(note.stage).padStart(2,'0'),note.note);
+ item.append(body);root.append(item);
+ }
+ for(const [group,relations] of groups){const valid=relations.filter(r=>cards.has(r.a)&&cards.has(r.b));if(!valid.length)continue;const box=el('section',undefined,'family-branch');box.append(el('h4',group));for(const r of valid){const line=el('div',undefined,'family-relation');line.append(el('strong',cards.get(r.a).name),el('span',r.label),el('strong',cards.get(r.b).name));box.append(line);}tree.append(box);}
+ if(!tree.childElementCount)tree.append(el('p','Родинні зв’язки з’являться разом із досьє.','fine'));
+ }
  function renderJourney(){
  const stops=$('journey-stops'),memories=$('memory-grid'),notes=$('character-notes'),detail=$('journey-detail');stops.replaceChildren();memories.replaceChildren();notes.replaceChildren();detail.replaceChildren();show('journey-detail',false);
  const items=joined?stages:[];const available=new Map(journeyRows.filter(r=>done.has(r.stage_no)).map(r=>[r.stage_no,r.content||{}]));const total=items.length||11;
@@ -64,7 +85,7 @@
  const tile=el('article',undefined,'memory-stamp');tile.dataset.unlocked=String(!!material);tile.append(el('span',String(num).padStart(2,'0'),'stamp-number'),stampArt(num,!!material),el('strong',typeof material?.discovery==='string'?material.discovery:'Спогад ще закрито'));memories.append(tile);
  }
  for(const s of items){const m=available.get(s.stage_no);if(!m||!Array.isArray(m.discussion))continue;const questions=m.discussion.filter(x=>typeof x==='string'&&/Моллі|Ендрю|геро[їяів]|герої|попутник/iu.test(x));if(!questions.length)continue;const card=el('details',undefined,'character-entry');card.append(el('summary',s.title));const ul=el('ul');for(const q of questions)ul.append(el('li',q));card.append(ul);notes.append(card);}
- if(!notes.childElementCount)notes.append(el('p',joined?'Нотатки з’являться після завершення відповідних етапів.':'Нотатки відкриються після приєднання до сезону та читання.','fine'));renderArchive();
+ if(!notes.childElementCount)notes.append(el('p',joined?'Нотатки з’являться після завершення відповідних етапів.':'Нотатки відкриються після приєднання до сезону та читання.','fine'));renderArchive();renderDossiers();
  }
  async function loadJourney(){
  const revision=++journeyRevision,token=epoch,uid=user?.id;
@@ -203,7 +224,7 @@
  if(!rows.length){$('stage-content').textContent='Матеріали цього етапу ще готуються.';return;}
  const before=rows.find(r=>r.phase==='before'),after=rows.find(r=>r.phase==='after');
  if(before){const section=el('div',undefined,'material before-material');section.append(el('h3','Перед читанням'));textSection(section,'Вступ',before.content.intro);textSection(section,'На що звернути увагу',before.content.focus);$('stage-content').append(section);}
- if(after&&done.has(s.stage_no)){const section=el('div',undefined,'material after-material');section.append(el('h3','Після читання'));textSection(section,'Між рядками',after.content.analysis);textSection(section,'Обговорімо',after.content.discussion);textSection(section,'Тематичне відкриття (ілюстрації готуються)',after.content.discovery);textSection(section,'Літературна майстерня',after.content.editorial);if(Array.isArray(after.content.archive_links)){const refs=el('div',undefined,'reading-block archive-source');refs.append(el('h4','Додаткове читання · можливі спойлери'));for(const item of after.content.archive_links){const a=archiveLink(item);if(a)refs.append(a);}section.append(refs);}$('stage-content').append(section);await readerTools(section,after.content,s,token,revision);}
+ if(after&&done.has(s.stage_no)){const section=el('div',undefined,'material after-material');section.append(el('h3','Після читання'));textSection(section,'Між рядками',after.content.analysis);textSection(section,'Обговорімо',after.content.discussion);textSection(section,'Тематичне відкриття (ілюстрації готуються)',after.content.discovery);textSection(section,'Літературна майстерня',after.content.editorial);if(Array.isArray(after.content.character_cards)||Array.isArray(after.content.character_updates)){const jump=el('button','Переглянути оновлені досьє','plain');jump.type='button';jump.addEventListener('click',()=>{$('terminal-characters').scrollIntoView({behavior:motion.matches?'auto':'smooth',block:'start'});});section.append(jump);}if(Array.isArray(after.content.archive_links)){const refs=el('div',undefined,'reading-block archive-source');refs.append(el('h4','Додаткове читання · можливі спойлери'));for(const item of after.content.archive_links){const a=archiveLink(item);if(a)refs.append(a);}section.append(refs);}$('stage-content').append(section);await readerTools(section,after.content,s,token,revision);}
  else if(before){$('stage-content').append(el('p','Літературний розбір, голосування та щоденник відкриються після позначення етапу завершеним.','stage-lock'));show('complete',!done.has(s.stage_no));}
  if(token!==epoch||revision!==stageRevision||selected!==s)return;
  $('complete').textContent=s.stage_no===0?'Завершити знайомство':'Позначити прочитаним';
