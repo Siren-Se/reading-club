@@ -291,3 +291,23 @@ body[data-season-page] .stage:focus-visible,body[data-season-page] .stage:hover{
 .album-actions>a,.playlist-card>a{width:100%;text-align:center;white-space:normal}
 .playlist-card{border:1px solid #cbb58d;border-radius:12px;padding:18px;background:#fffaf0;margin:16px 0 24px}
 .playlist-card h3{margin:0 0 8px}.playlist-card p{margin:0 0 14px}.club-music-heading{margin-top:20px}
+
+/* v28 — readable itinerary, separated numbered callouts and regional atlas.
+   Styling is scoped to the atlas, not to the separate reading-route diagram. */
+.story-atlas .atlas-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.story-atlas .atlas-controls button{width:100%;min-height:44px;padding:8px 5px}
+.story-atlas .atlas-controls button[hidden]{display:none!important}
+.story-atlas .atlas-view-caption{font-size:12px;line-height:1.35;font-weight:650;color:#f0d8a9;margin:10px 2px 8px}
+.story-atlas .atlas-land{vector-effect:non-scaling-stroke;stroke-width:.65}
+.story-atlas .atlas-local .atlas-geolabel{display:none}
+.story-atlas .atlas-route-segment{stroke:#f3d18a;stroke-width:1.9;stroke-dasharray:5 4;stroke-linecap:round;fill:none;opacity:.92;pointer-events:none}
+.story-atlas .atlas-leader{stroke:#f3f0c8;stroke-width:1.25;stroke-linecap:round;opacity:.92;pointer-events:none}
+.story-atlas .atlas-anchor{fill:#fff2ca;stroke:#193c30;stroke-width:1;pointer-events:none}
+.story-atlas .atlas-pin-dot{fill:#e6c488;stroke:#193c30;stroke-width:1.8}
+.story-atlas .atlas-pin.selected .atlas-pin-dot{fill:#fff0b9;stroke:#9a4f36;stroke-width:2.5}
+.story-atlas .atlas-pin-number{fill:#193c30}
+.story-atlas .atlas-legend{display:flex;align-items:center;gap:8px;color:#d8c49e;font-size:11px;line-height:1.35;margin:8px 0 12px}
+.story-atlas .atlas-legend span{width:25px;flex:none;border-top:2px dashed #f3d18a}
+@media(max-width:360px){.story-atlas .atlas-controls button{font-size:11px}.story-atlas .atlas-view-caption{font-size:11px}}
+
+.story-atlas .atlas-city-label{fill:#16392d;stroke:#dbe3c5;stroke-width:.8;paint-order:stroke;font-family:system-ui,sans-serif;font-weight:750;vector-effect:non-scaling-stroke;pointer-events:none}

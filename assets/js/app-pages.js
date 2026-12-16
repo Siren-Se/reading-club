@@ -99,21 +99,71 @@
  if(!tree.childElementCount)tree.append(el('p','Родинні зв’язки з’являться разом із досьє.','fine'));
  }
  function formatReadingRange(raw){const value=typeof raw==='string'?raw.trim():String(raw??'').trim();if(!value)return '';const match=value.match(/^(?:розділ(?:и|ів)?\s*[:–—-]?\s*)?(\d+)(.*)$/iu);if(!match)return value.replace(/(\+\s*)(\d+\s*[–—-]\s*\d+)(?!\d)/u,(_,join,range)=>join+'розділи '+range.replace(/\s*[–—-]\s*/u,'–'));const suffix=match[2].trim();return (/^\d+$/.test(match[1])&&!suffix?'Розділ ':'Розділи ')+match[1]+match[2].replace(/^\s*[-–—]\s*/,'–');}
+
+ // Numbered badges are laid out in a fixed reference width so they remain distinct at every geographic scale.
+ function atlasFit(points,{minWidth=230,minHeight=120,padX=36,padY=30,ratio=1.2}={}){
+ const xs=points.map(p=>p.xy[0]),ys=points.map(p=>p.xy[1]),xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
+ let w=Math.max(minWidth,xmax-xmin+2*padX,(ymax-ymin+2*padY)*ratio,minHeight*ratio),h=w/ratio;
+ if(w>720||h>360){const factor=Math.min(720/w,360/h);w*=factor;h*=factor;}
+ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+ return [clamp((xmin+xmax-w)/2,0,720-w),clamp((ymin+ymax-h)/2,0,360-h),w,h];
+ }
+ function atlasBadgeLayout(points,view){
+ const width=330,height=width*view[3]/view[2],radius=13,gap=6,margin=radius+4,scale=view[2]/width;
+ const anchors=points.map(p=>[(p.xy[0]-view[0])/scale,(p.xy[1]-view[1])/scale]);
+ const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v)),positions=[];
+ for(let i=0;i<anchors.length;i++){
+ const a=anchors[i],candidates=[],seen=new Set();
+ const add=(x,y)=>{const p=[clamp(x,margin,width-margin),clamp(y,margin,height-margin)];const key=p.map(x=>x.toFixed(2)).join(',');if(!seen.has(key)){seen.add(key);candidates.push(p);}};
+ add(...a);
+ for(let step=18;step<=150;step+=6)for(let k=0;k<24;k++){const angle=k*Math.PI/12-Math.PI/2;add(a[0]+step*Math.cos(angle),a[1]+step*Math.sin(angle));}
+ for(let y=margin;y<=height-margin;y+=16)for(let x=margin;x<=width-margin;x+=16)add(x,y);
+ candidates.sort((p,q)=>distance(a,p)-distance(a,q));
+ const spacious=p=>positions.every(q=>distance(p,q)>=2*radius+gap);
+ const noAnchor=p=>anchors.every((q,k)=>k===i||distance(p,q)>=radius+3);
+ const chosen=candidates.find(p=>spacious(p)&&noAnchor(p))||candidates.find(spacious)||candidates.reduce((best,p)=>Math.min(...positions.map(q=>distance(p,q)))>Math.min(...positions.map(q=>distance(best,q)))?p:best,candidates[0]);
+ positions.push(chosen);
+ }
+ return {scale,radius,positions:positions.map(p=>[view[0]+p[0]*scale,view[1]+p[1]*scale])};
+ }
  function renderStoryAtlas(){if(!real('story-coordinates'))return;
- const svg=$('story-coordinates'),layer=$('story-markers'),root=$('story-route-stops'),detail=$('story-route-detail'),world=real('atlas-world'),zoom=real('atlas-zoom');layer.replaceChildren();root.replaceChildren();detail.replaceChildren();show('story-route-detail',false);
+ const svg=$('story-coordinates'),layer=$('story-markers'),root=$('story-route-stops'),detail=$('story-route-detail'),world=real('atlas-world'),route=real('atlas-zoom'),chicago=real('atlas-chicago'),europe=real('atlas-europe'),caption=real('atlas-view-caption');
+ layer.replaceChildren();root.replaceChildren();detail.replaceChildren();show('story-route-detail',false);
  const rows=joined?journeyRows.filter(r=>done.has(r.stage_no)).slice().sort((a,b)=>a.stage_no-b.stage_no):[],points=new Map();
  for(const row of rows)for(const p of Array.isArray(row.content?.route_stops)?row.content.route_stops:[]){if(p&&typeof p.id==='string'&&typeof p.name==='string'&&typeof p.lat==='number'&&Number.isFinite(p.lat)&&typeof p.lon==='number'&&Number.isFinite(p.lon)&&p.lat>=-90&&p.lat<=90&&p.lon>=-180&&p.lon<=180)points.set(p.id,{...p,stage:row.stage_no});}
- const list=[...points.values()],ns='http://www.w3.org/2000/svg',project=(lat,lon)=>[(lon+180)*2,(90-lat)*2];
+ const list=[...points.values()].map((p,i)=>({...p,index:i,xy:[(p.lon+180)*2,(90-p.lat)*2]})),ns='http://www.w3.org/2000/svg';
+ const chicagoPoints=list.filter(p=>p.lat>=40&&p.lat<=43.5&&p.lon>=-90&&p.lon<=-85),europePoints=list.filter(p=>p.lat>=35&&p.lat<=71&&p.lon>=-25&&p.lon<=35);
+ const modes={world:{button:world,label:'Увесь світ',points:list},route:{button:route,label:'Відкритий маршрут',points:list,fit:{minWidth:220,minHeight:120,padX:34,padY:32,ratio:1.2}},chicago:{button:chicago,label:'Чикаго · схема аеропортів',points:chicagoPoints,fit:{minWidth:1.8,minHeight:1.3,padX:.52,padY:.45,ratio:1.2}},europe:{button:europe,label:'Європа · детальний маршрут',points:europePoints,fit:{minWidth:27,minHeight:19,padX:5.5,padY:5,ratio:1.2}}};
+ let current=list.length-1,mode=list.length?'route':'world',marks=new Map();const buttons=[];
  const graphic=(tag,attrs,parent=layer)=>{const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));parent.append(e);return e;};
- const marks=[],buttons=[],coords=list.map(p=>project(p.lat,p.lon));let current=list.length-1,scale=1,zoomed=false;
- function styleMarks(){marks.forEach(({group,outer,inner,number,hit},i)=>{const active=i===current;group.classList.toggle('selected',active);outer.setAttribute('r',String((active?23:18)*scale));inner.setAttribute('r',String((active?18:14)*scale));number.setAttribute('font-size',String((active?19:16)*scale));hit.setAttribute('r',String(32*scale));});}
- function select(p,i){current=i;buttons.forEach((button,k)=>button.setAttribute('aria-pressed',String(k===i)));if(marks[i])layer.append(marks[i].group);styleMarks();detail.replaceChildren(el('h4','📍 '+p.name),el('p',[p.country,p.mode].filter(Boolean).join(' · '),'fine'),el('p',p.note||''),el('p','Відкрито після етапу '+String(p.stage).padStart(2,'0'),'fine'));show('story-route-detail',true);}
- function setZoom(on){zoomed=!!on&&!!coords.length;let view=[0,0,720,360];if(zoomed){const xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);const w=Math.min(720,Math.max(210,maxX-minX+90)),h=Math.min(360,Math.max(130,maxY-minY+70));view=[Math.max(0,Math.min(720-w,(minX+maxX-w)/2)),Math.max(0,Math.min(360-h,(minY+maxY-h)/2)),w,h];}scale=Math.min(view[2]/720,view[3]/360);svg.setAttribute('viewBox',view.join(' '));svg.classList.toggle('atlas-zoomed',zoomed);svg.style.setProperty('--atlas-label-size',String(12*scale)+'px');world?.setAttribute('aria-pressed',String(!zoomed));zoom?.setAttribute('aria-pressed',String(zoomed));styleMarks();}
- list.forEach((p,i)=>{const [x,y]=coords[i];const group=graphic('g',{transform:'translate('+x+' '+y+')',class:'atlas-pin','aria-hidden':'true'}),hit=graphic('circle',{r:25,fill:'transparent'},group),outer=graphic('circle',{r:14,class:'atlas-pin-halo'},group),inner=graphic('circle',{r:11,class:'atlas-pin-dot'},group),number=graphic('text',{x:0,y:0,'text-anchor':'middle','dominant-baseline':'central',class:'atlas-pin-number','font-size':13},group);number.textContent=String(i+1);marks.push({group,outer,inner,number,hit});group.addEventListener('click',()=>select(p,i));const button=el('button',undefined,'atlas-stop');button.type='button';button.setAttribute('aria-pressed','false');button.append(el('span',String(i+1),'atlas-stop-number'),el('span',p.name,'atlas-stop-name'));button.addEventListener('click',()=>select(p,i));buttons.push(button);root.append(button);});
- if(world)world.onclick=()=>setZoom(false);if(zoom){zoom.disabled=!list.length;zoom.onclick=()=>setZoom(true);}
- setZoom(false);
+ const updateSelection=()=>{buttons.forEach((button,k)=>button.setAttribute('aria-pressed',String(k===current)));for(const [i,g] of marks)g.classList.toggle('selected',i===current);};
+ function select(p){current=p.index;if(!modes[mode].points.some(q=>q.index===p.index))renderMode('route');updateSelection();detail.replaceChildren(el('h4','📍 '+p.name),el('p',[p.country,p.mode].filter(Boolean).join(' · '),'fine'),el('p',p.note||''),el('p','Відкрито після етапу '+String(p.stage).padStart(2,'0'),'fine'));show('story-route-detail',true);}
+ function renderMode(requested){
+ mode=(modes[requested]?.points.length||requested==='world')?requested:'world';
+ const config=modes[mode],visible=config.points,view=mode==='world'?[0,0,720,360]:atlasFit(visible,config.fit),layout=atlasBadgeLayout(visible,view),scale=layout.scale;
+ svg.setAttribute('viewBox',view.join(' '));svg.setAttribute('aria-label',config.label+' · '+visible.length+' відкритих сюжетних зупинок');svg.classList.toggle('atlas-zoomed',mode!=='world');svg.classList.toggle('atlas-local',mode==='chicago'||mode==='europe');svg.style.setProperty('--atlas-label-size',String(11*scale)+'px');
+ for(const [key,item] of Object.entries(modes))if(item.button){item.button.setAttribute('aria-pressed',String(key===mode));if(key==='chicago'||key==='europe')item.button.hidden=!item.points.length;else if(key==='route')item.button.disabled=!list.length;}
+ if(caption)caption.textContent=config.label+' · '+visible.length+' із '+list.length+' відкритих точок';
+ layer.replaceChildren();marks=new Map();
+ const lineLayer=graphic('g',{'class':'atlas-route-lines','aria-hidden':'true'}),leaderLayer=graphic('g',{'class':'atlas-leaders','aria-hidden':'true'}),anchorLayer=graphic('g',{'class':'atlas-anchors','aria-hidden':'true'}),badgeLayer=graphic('g',{'class':'atlas-badges','aria-hidden':'true'});
+ // Connect only consecutive opened points; do not invent an actual flight trajectory.
+ const included=new Set(visible.map(p=>p.index));
+ for(let i=1;i<list.length;i++){const a=list[i-1],b=list[i];if(!included.has(a.index)||!included.has(b.index))continue;graphic('line',{x1:a.xy[0],y1:a.xy[1],x2:b.xy[0],y2:b.xy[1],class:'atlas-route-segment','vector-effect':'non-scaling-stroke'},lineLayer);}
+ visible.forEach((p,i)=>{const [ax,ay]=p.xy,[x,y]=layout.positions[i],distance=Math.hypot(x-ax,y-ay);
+ if(distance>1.5*scale)graphic('line',{x1:ax,y1:ay,x2:x,y2:y,class:'atlas-leader','vector-effect':'non-scaling-stroke'},leaderLayer);
+ graphic('circle',{cx:ax,cy:ay,r:2.8*scale,class:'atlas-anchor','vector-effect':'non-scaling-stroke'},anchorLayer);
+ const group=graphic('g',{transform:'translate('+x+' '+y+')',class:'atlas-pin','data-stop':p.index+1,'aria-hidden':'true'},badgeLayer);
+ graphic('circle',{r:15.3*scale,fill:'transparent'},group);graphic('circle',{r:layout.radius*scale,class:'atlas-pin-dot','vector-effect':'non-scaling-stroke'},group);
+ const number=graphic('text',{x:0,y:0,'text-anchor':'middle','dominant-baseline':'central',class:'atlas-pin-number','font-size':13.2*scale},group);number.textContent=String(p.index+1);
+ if(mode==='chicago'){const labelY=y+26*scale<view[1]+view[3]?23*scale:-23*scale;const label=graphic('text',{x:0,y:labelY,'text-anchor':'middle','dominant-baseline':'central',class:'atlas-city-label','font-size':12.5*scale},group);label.textContent=p.name.split(' · ').pop();}
+ marks.set(p.index,group);group.addEventListener('click',()=>select(p));});
+ updateSelection();
+ }
+ list.forEach(p=>{const button=el('button',undefined,'atlas-stop');button.type='button';button.setAttribute('aria-pressed','false');button.append(el('span',String(p.index+1),'atlas-stop-number'),el('span',p.name,'atlas-stop-name'));button.addEventListener('click',()=>select(p));buttons.push(button);root.append(button);});
+ for(const [key,config] of Object.entries(modes))if(config.button)config.button.onclick=()=>{const active=config.points.find(p=>p.index===current);if(!active&&config.points.length){current=config.points[config.points.length-1].index;}renderMode(key);if(!active&&config.points.length)select(config.points[config.points.length-1]);};
+ renderMode(mode);
  $('story-route-status').textContent=list.length?'Відкриті сюжетні точки: '+list.length:'Сюжетні точки з’являться після відповідних етапів читання.';
- if(list.length)select(list[list.length-1],list.length-1);
+ if(list.length)select(list[list.length-1]);
  }
  const postcardStages=[1,2,3,4,5,6,7,8,8,9,10].map((stage,i)=>({id:i+1,stage}));
  function validPostcard(card){return !!card&&Number.isInteger(card.id)&&card.id>=1&&card.id<=11&&typeof card.title==='string'&&typeof card.alt==='string'&&typeof card.image==='string'&&card.image.length<180000&&/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(card.image);}
