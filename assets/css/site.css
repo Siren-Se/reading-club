@@ -417,3 +417,76 @@ body.postcard-viewing{overflow:hidden}
 .character-source{font-size:11px;line-height:1.55;margin-bottom:0}
 @media(max-width:760px){.character-leads{grid-template-columns:1fr}.character-panel .main-dossier summary{min-height:132px}.character-panel .character-dossiers{grid-template-columns:1fr}}
 @media(max-width:360px){.character-panel .dossier-card summary{padding:9px;gap:9px}.character-panel .main-dossier .character-portrait{width:85px}.character-panel .family-node{font-size:11px}.character-panel .family-branch{padding:10px}}
+
+/* Personal reader archive: separate, addressable shelf / passport / statistics views. */
+.profile-shell{display:grid;gap:15px;min-width:0}
+.profile-shell>.panel{margin:0}
+.profile-identity{padding:20px;overflow:hidden}
+.profile-identity-row{display:flex;align-items:center;gap:14px;min-width:0}
+.profile-initials{display:grid;place-items:center;flex:none;width:62px;height:62px;border:1px solid #b7985e;border-radius:50%;background:radial-gradient(circle at 32% 20%,#416450,#193c30);box-shadow:0 3px 0 #c2a67a;color:#f0d298;font:600 26px/1 Georgia,serif;letter-spacing:-.04em}
+.profile-identity-row>div{min-width:0}
+.profile-identity h2{margin:0 0 5px;font-size:clamp(21px,4.7vw,30px);overflow-wrap:anywhere}
+.profile-identity-row .fine{margin:0;color:#5e6a58}
+.profile-editor{margin:14px 0 0;border-top:1px solid #cfbd99;padding-top:10px}
+.profile-editor>summary{color:#254a3c;font-weight:650;font-size:14px;cursor:pointer;padding:4px 2px}
+.profile-editor form{margin:12px 0 0}
+.profile-editor p{margin:10px 0 0}
+.profile-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#193c30;border:1px solid #a58b57;border-radius:13px;padding:6px;box-shadow:0 3px 0 #d4bf99;min-width:0}
+.profile-nav a{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:48px;padding:8px 4px;border-radius:8px;text-decoration:none;color:#f5e8cb;font-size:clamp(11px,2.8vw,14px);font-weight:650;text-align:center;line-height:1.3;overflow-wrap:anywhere}
+.profile-nav a[aria-current=page]{background:#e1c48d;color:#193c30;box-shadow:inset 0 0 0 1px #f6e2bc}
+.profile-nav a:focus-visible{outline:2px solid #fff2cd;outline-offset:1px}
+.profile-nav a span{font-size:18px}
+.profile-section{border-top:3px solid #a68c55;padding:20px;min-width:0}
+.profile-section h2{margin:0 0 16px;font-size:clamp(24px,5.4vw,33px)}
+.profile-empty{background:#f5eddf;border:1px dashed #c6b28b;border-radius:11px;padding:15px;margin:6px 0;color:#665b45}
+.profile-empty p{margin:0;line-height:1.55}
+.profile-empty .secondary-next{display:block;margin-top:13px;text-align:center}
+.profile-book-card{display:grid;grid-template-columns:minmax(102px,136px) minmax(0,1fr);gap:15px;align-items:center;padding:15px;border:1px solid #c5ab76;border-radius:12px;background:#fff9ea;box-shadow:0 3px 0 #d4bf97}
+.profile-book-cover{position:relative;min-width:0;aspect-ratio:2/3;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center;padding:14px 8px 14px 13px;background:linear-gradient(100deg,#102f26 0%,#315844 7%,#193c30 14%,#204638 70%,#132b22 100%);color:#f4d69b;border:1px solid #b99c63;border-radius:3px 9px 9px 3px;box-shadow:3px 3px 0 #d9ca9d,5px 5px 0 #a48a60;overflow:hidden}
+.profile-book-cover:before{content:'';position:absolute;inset:6px;border:1px solid #cba96666;border-radius:2px 6px 6px 2px;pointer-events:none}
+.profile-book-cover strong{font:600 clamp(20px,4.7vw,24px)/1.1 Georgia,serif;overflow-wrap:anywhere}
+.profile-book-cover small{font-size:10px;line-height:1.3;letter-spacing:.09em}
+.profile-book-cover>span{font-size:26px;line-height:1}
+.profile-book-content{min-width:0}
+.profile-book-status{display:inline-block;color:#385d43;font-size:11px;font-weight:700;line-height:1.4;padding:5px 7px;border-radius:6px;background:#e9ecdb;margin-bottom:8px}
+.profile-book-card[data-status=completed] .profile-book-status{background:#e6d1a6;color:#534223}
+.profile-book-content h3{font:600 clamp(21px,5vw,27px)/1.12 Georgia,serif;color:#193c30;margin:0 0 6px;overflow-wrap:anywhere}
+.profile-book-content p{margin:5px 0;line-height:1.45;overflow-wrap:anywhere}
+.profile-book-author{font-size:14px}
+.profile-book-content progress{display:block;width:100%;margin:11px 0 5px;height:8px}
+.profile-book-progress{display:block;font-size:11px;color:#6d6246;line-height:1.5}
+.profile-book-actions{grid-column:1/-1;display:grid;gap:8px;margin-top:3px}
+.profile-book-actions .secondary-next,.profile-book-actions .primary{text-align:center;min-height:42px;justify-content:center}
+.profile-collection{margin-top:24px}
+.profile-collection:empty{display:none}
+.profile-collection h3,.profile-section #profile-tickets>h3{font:600 23px/1.2 Georgia,serif;color:#193c30;margin:0 0 13px}
+.profile-collection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.profile-collection-item{display:flex;align-items:center;min-width:0;min-height:84px;gap:9px;padding:11px 9px;background:#fffaed;border:1px solid #d3bd91;border-radius:9px;color:#193c30;text-decoration:none}
+.profile-collection-icon{flex:none;font-size:23px}
+.profile-collection-item>div{min-width:0;flex:1;display:grid;gap:4px}
+.profile-collection-item strong{font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+.profile-collection-item small{font-size:11px;color:#6a5e45;line-height:1.35;overflow-wrap:anywhere}
+.profile-collection-arrow{flex:none;font-size:18px;color:#9a7950}
+.profile-collection-item:not(.profile-collection-locked):hover,.profile-collection-item:not(.profile-collection-locked):focus-visible{background:#ecdfbd;border-color:#b49256}
+.profile-collection-locked{background:#f1ecdf;border-style:dashed;color:#766e5e}
+.profile-collection-locked .profile-collection-icon{filter:grayscale(1)}
+.profile-ticket{padding:16px;border:1px solid #b99b62;border-radius:12px;background:linear-gradient(135deg,#fff8e7,#f0e0bb);box-shadow:0 4px 0 #d0b785}
+.profile-ticket-head,.profile-ticket-flight,.profile-ticket-places,.profile-ticket-passenger{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.profile-ticket-head{font-size:10px;color:#775f38;font-weight:700;letter-spacing:.07em;padding-bottom:12px;border-bottom:1px solid #cfba91}
+.profile-ticket-head span:last-child{color:#286143;white-space:nowrap}
+.profile-ticket-flight{margin-top:15px;color:#193c30}
+.profile-ticket-flight strong{font:700 clamp(32px,9vw,46px)/1 Georgia,serif}
+.profile-ticket-flight span{color:#ac8750;font-size:18px}
+.profile-ticket-places{margin:5px 0 14px;color:#6b624a;font-size:12px}
+.profile-ticket-passenger{align-items:start;border-top:1px dashed #c3ab7c;padding:14px 0}
+.profile-ticket-passenger>div{min-width:0;display:grid;gap:4px}
+.profile-ticket-passenger>div:last-child{text-align:right;flex:none}
+.profile-ticket-passenger small{color:#7d6844;font-size:11px}
+.profile-ticket-passenger strong{overflow-wrap:anywhere;font-size:15px}
+.profile-ticket>.secondary-next{display:block;text-align:center}
+#profile-passport .passport-section{margin-top:25px;padding-top:20px;border-top:1px solid #d2bc92}
+#profile-statistics .reader-stats{border:0;margin:0;padding:0}
+#profile-statistics progress{width:100%;height:9px}
+#profile-statistics .reader-stat{min-height:86px}
+@media(max-width:450px){.profile-identity,.profile-section{padding:16px}.profile-collection-grid{grid-template-columns:1fr}.profile-collection-item{min-height:64px;padding:12px}.profile-collection-item strong{font-size:14px}.profile-collection-item small{font-size:12px}.profile-book-card{padding:12px;gap:12px;grid-template-columns:minmax(100px,112px) minmax(0,1fr)}}
+@media(max-width:340px){.profile-identity,.profile-section{padding:13px}.profile-nav a{flex-direction:column;gap:3px}.profile-book-card{grid-template-columns:minmax(85px,92px) minmax(0,1fr);gap:10px;padding:10px}.profile-book-cover{padding:10px 8px;gap:6px}.profile-book-cover strong{font-size:17px}}
