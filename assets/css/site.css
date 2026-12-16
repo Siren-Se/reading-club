@@ -251,3 +251,15 @@ body[data-season-page] .stage:focus-visible,body[data-season-page] .stage:hover{
 
 /* v25: a single next step on both boarding and capsule screens */
 .ticket-next .primary,.capsule-next>a{width:100%;min-height:48px;justify-content:center;text-align:center}
+
+/* v26 — useful unlocked destinations instead of obsolete discovery placeholders */
+.stage-destinations{background:#f3e9d4;border:1px solid #d3bd94;border-radius:12px;padding:15px;margin:18px 0 0}
+.stage-destinations h4{font:600 20px/1.3 Georgia,serif;color:#193c30;margin:0 0 12px}
+.stage-destination-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.stage-destination-links a{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.4;text-align:center;min-height:44px;padding:10px}
+.stage-destination-links a.primary{grid-column:1/-1;min-height:48px}
+.album-stage-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.album-stage-heading .stamp-art{width:45px;height:45px;color:#94682e}
+.album-stage-heading h3{margin:0;min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px){.stage-destination-links{grid-template-columns:1fr}.stage-destination-links a{width:100%}}
+@media print{.album-stage-heading{break-after:avoid}.album-stage-heading h3{break-after:avoid}}
