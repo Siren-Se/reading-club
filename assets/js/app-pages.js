@@ -1,6 +1,6 @@
 'use strict';
 (() => {
- const page=document.body.dataset.seasonPage||'',isWinter=!!page,rootURL=new URL(isWinter?'../':'./',location.href),elementTags={"splash":"div","skip-intro":"button","site-header":"header","logout":"button","site-main":"main","notice":"div","view-home":"div","welcome":"section","login":"button","enter-club":"a","library-scene":"div","about-club":"section","view-seasons":"div","reader-welcome":"p","season-book":"a","library-status":"span","view-profile":"div","profile":"section","greeting":"h2","profile-form":"form","display-name":"input","view-christmas-flight":"div","season-menu":"details","season-menu-current":"strong","terminal-hero":"section","terminal-ticket":"section","season-status":"div","boarding":"div","ticket-state":"span","passenger":"strong","ticket-caption":"p","join":"button","ticket-continue":"button","terminal-board":"section","board-preview":"div","route":"div","meter":"progress","progress-text":"p","stages":"div","stage-detail":"section","stage-title":"h2","stage-range":"p","stage-content":"div","complete":"button","stage-feedback":"p","terminal-journey":"section","map-grid":"pattern","journey-progress":"div","journey-stops":"div","journey-detail":"div","story-coordinates":"svg","story-route-status":"p","story-route-stops":"div","story-route-detail":"div","terminal-characters":"section","character-dossiers":"div","family-tree":"div","character-notes":"div","terminal-memories":"section","memory-count":"span","memory-grid":"div","postcard-status":"p","postcard-gallery":"div","terminal-capsule":"section","capsule-content":"div","capsule-feedback":"p","terminal-emotions":"section","emotion-grid":"div","emotion-summary":"div","emotion-status":"p","terminal-album":"section","album-status":"p","review-content":"div","album-print":"article","print-album":"button","terminal-music":"section","terminal-literary":"section","flight-archive":"div","archive-extras":"div","terminal-explore":"section","site-footer":"footer","replay-intro":"button","club-nav":"nav"},detached=new Map();
+ const page=document.body.dataset.seasonPage||'',isWinter=!!page,rootURL=new URL(isWinter?'../':'./',location.href),elementTags={"splash":"div","skip-intro":"button","site-header":"header","logout":"button","site-main":"main","notice":"div","view-home":"div","welcome":"section","login":"button","enter-club":"a","library-scene":"div","about-club":"section","view-seasons":"div","reader-welcome":"p","season-book":"a","library-status":"span","view-profile":"div","profile":"section","greeting":"h2","profile-form":"form","display-name":"input","view-christmas-flight":"div","season-menu":"details","season-menu-current":"strong","terminal-hero":"section","terminal-ticket":"section","season-status":"div","boarding":"div","ticket-state":"span","passenger":"strong","ticket-caption":"p","join":"button","ticket-continue":"button","terminal-board":"section","board-preview":"div","route":"div","meter":"progress","progress-text":"p","stages":"div","stage-detail":"section","stage-title":"h2","stage-range":"p","stage-content":"div","complete":"button","stage-feedback":"p","terminal-journey":"section","map-grid":"pattern","journey-progress":"div","journey-stops":"div","journey-detail":"div","story-coordinates":"svg","story-route-status":"p","story-route-stops":"div","story-route-detail":"div","terminal-characters":"section","character-dossiers":"div","family-tree":"div","character-notes":"div","terminal-memories":"section","memory-count":"span","memory-grid":"div","postcard-status":"p","postcard-gallery":"div","terminal-capsule":"section","capsule-content":"div","capsule-feedback":"p","terminal-emotions":"section","emotion-grid":"div","emotion-summary":"div","emotion-status":"p","terminal-album":"section","album-status":"p","review-content":"div","album-content":"article","terminal-music":"section","terminal-literary":"section","flight-archive":"div","archive-extras":"div","terminal-explore":"section","site-footer":"footer","replay-intro":"button","club-nav":"nav"},detached=new Map();
  const real=id=>document.getElementById(id);
  const $=id=>{const node=real(id);if(node)return node;if(!detached.has(id))detached.set(id,document.createElement(elementTags[id]||'div'));return detached.get(id);};
  const show=(id,on=true)=>{$(id).hidden=!on;};
@@ -186,8 +186,39 @@
  const bodyLabel=el('label','Мої враження');bodyLabel.htmlFor='review-body';const body=el('textarea');body.id='review-body';body.maxLength=20000;body.rows=5;body.value=personalReview?.body||'';const save=el('button','Зберегти відгук','primary');save.type='submit';const msg=el('p','','fine');msg.setAttribute('role','status');form.append(label,select,bodyLabel,body,save,msg);const token=epoch,uid=user?.id;
  form.addEventListener('submit',async e=>{e.preventDefault();if(!personalActive(token,uid)||!finalReached()||save.disabled)return;save.disabled=true;const payload={rating:select.value?Number(select.value):null,body:body.value};try{let r=await(personalReview?db.from('reviews').update(payload).eq('user_id',uid).eq('season_id',season):db.from('reviews').insert({user_id:uid,season_id:season,...payload}));if(r.error?.code==='23505')r=await db.from('reviews').update(payload).eq('user_id',uid).eq('season_id',season);check(r);if(personalActive(token,uid)){personalReview=payload;msg.textContent='Відгук збережено.';renderAlbum();}}catch(e){if(personalActive(token,uid))msg.textContent='Не вдалося зберегти відгук.';}finally{save.disabled=false;}});root.append(form);
  }
- function renderAlbum(){if(!real('album-print'))return;
- const root=$('album-print');root.replaceChildren();show('album-print',false);show('print-album',false);
+ function seasonCompletion(){
+ const final=stages.find(s=>s.is_final),total=stages.length,completed=stages.filter(s=>done.has(s.stage_no)).length;
+ const mainComplete=joined&&!!final&&stages.filter(s=>s.stage_no<=final.stage_no).every(s=>done.has(s.stage_no));
+ return {total,completed,mainComplete,full:mainComplete&&completed===total};
+ }
+ function renderMemento(id,mode){
+ const root=real(id);if(!root)return;root.replaceChildren();root.hidden=true;
+ if(!joined||!stages.length||!profile)return;
+ const result=seasonCompletion();if(mode==='album'&&!finalReached())return;
+ root.hidden=false;
+ root.append(el('h3','Мій читацький паспорт'));
+ if(!result.mainComplete){
+ const locked=el('div',undefined,'passport-locked');locked.append(el('span','✈','passport-lock-icon'),el('strong','Рейс до Різдва'),el('p','Відзнака відкриється після завершення всіх етапів основної історії.'),el('p',result.completed+' із '+result.total+' етапів завершено','fine'));
+ const next=el('a','Продовжити читання →','secondary-next');next.href=seasonURL('terminal-board');locked.append(next);root.append(locked);return;
+ }
+ const card=el('div',undefined,'season-memento');card.setAttribute('aria-label','Цифрова відзнака зимового сезону');
+ const top=el('div',undefined,'memento-head');top.append(el('span','READING CLUB'),el('span','XMAS 001'));
+ const medal=el('div',undefined,'memento-medal');medal.append(stampArt(result.full?10:1,true),el('span','✓','memento-check'));
+ const status=el('span',result.full?'РЕЙС ЗАВЕРШЕНО':'ОСНОВНУ ІСТОРІЮ ЗАВЕРШЕНО','memento-status');
+ card.append(top,medal,status,el('h4','Рейс до Різдва'),el('p','«Святковий роман» · Кетрін Волш','memento-book'));
+ const personal=el('div',undefined,'memento-personal');const name=el('div');name.append(el('small','ЧИТАЧ'),el('strong',profile.display_name));const progress=el('div');progress.append(el('small','МАРШРУТ'),el('strong',result.completed+' / '+result.total+' етапів'));personal.append(name,progress);card.append(personal,el('p','ORD ✈ DUB','memento-route'));root.append(card);
+ root.append(el('p',result.full?'Твоя відзнака за весь сезон. Вона залишається в профілі разом із читацьким альбомом.':'Твоя відзнака за основну історію. Заверши бонусний етап, щоб отримати повну відзнаку сезону.','fine'));
+ if(mode==='profile'){const link=el('a','Переглянути читацький альбом →','secondary-next');link.href=seasonURL('terminal-album');root.append(link);}
+ }
+ function renderAlbumActions(){
+ const root=real('album-actions');if(!root)return;root.replaceChildren();root.hidden=true;if(!joined||!stages.length)return;
+ root.hidden=false;const result=seasonCompletion(),next=stages.find(s=>!done.has(s.stage_no));
+ if(next){const link=el('a','Продовжити маршрут: '+next.title+' →','primary link-button');link.href=seasonURL('stage-detail',next.stage_no);root.append(link);}
+ if(finalReached()){const profileLink=el('a','До мого профілю →',result.full?'primary link-button':'secondary-next');profileLink.href=homeURL('profile');root.append(profileLink);}
+ const seasons=el('a','Усі сезони','secondary-next');seasons.href=homeURL('seasons');root.append(seasons);
+ }
+ function renderAlbum(){if(!real('album-content'))return;
+ const root=$('album-content');root.replaceChildren();show('album-content',false);renderMemento('album-memento','album');renderAlbumActions();
  if(!finalReached()){$('album-status').textContent='Альбом відкриється після завершення основної історії.';return;}
  if(!personalReady||!journalReady){$('album-status').textContent='Завантажуємо твої записи для альбому…';return;}
  $('album-status').textContent='Твій особистий альбом оновлюється разом із читацькими записами. '+(done.has(10)?'Бонусний етап вже включено.':'Бонусний етап можна додати пізніше.');
@@ -196,7 +227,7 @@
  if(personalCapsule){const cap=el('section',undefined,'album-section');cap.append(el('h3','Капсула часу'));for(const [key,label] of capsuleFields){if(typeof personalCapsule.answers?.[key]==='string'&&personalCapsule.answers[key])textSection(cap,label,personalCapsule.answers[key]);}root.append(cap);}
  const entries=new Map(personalJournal.map(x=>[x.stage_no,x]));const postcards=new Map(journeyRows.map(x=>[x.stage_no,stagePostcards(x.content,x.stage_no)]));
  for(const s of stages.filter(x=>done.has(x.stage_no))){const page=el('section',undefined,'album-section');const heading=el('div',undefined,'album-stage-heading');heading.append(stampArt(s.stage_no,true),el('h3',String(s.stage_no).padStart(2,'0')+' · '+s.title));page.append(heading);const entry=entries.get(s.stage_no);for(const card of postcards.get(s.stage_no)||[]){const art=postcardFigure(card,{album:true});if(art)page.append(art);}if(emotionLabels[entry?.emotion])page.append(el('p','Емоція: '+emotionIcons[entry.emotion]+' '+emotionLabels[entry.emotion]));if(entry?.notes)textSection(page,'Мої думки',entry.notes);if(entry?.favorite_quote)textSection(page,'Улюблена цитата',entry.favorite_quote);root.append(page);}
- show('album-print');show('print-album');
+ show('album-content');
  }
  async function loadJournals(){
  const rev=++journalRevision,token=epoch,uid=user?.id;if(!joined||!uid)return;
@@ -214,7 +245,7 @@
  if(finalReached()&&!personalReady){jobs.push((async()=>{try{const [cap,review]=await Promise.all([db.from('time_capsules').select('answers,sealed_at').eq('user_id',uid).eq('season_id',season).maybeSingle(),db.from('reviews').select('rating,body').eq('user_id',uid).eq('season_id',season).maybeSingle()]);if(rev!==personalRevision||!personalActive(token,uid))return;personalCapsule=check(cap);personalReview=check(review);personalReady=true;renderCapsule();renderReview();renderAlbum();}catch(e){if(rev===personalRevision&&personalActive(token,uid)){$('album-status').textContent='Не вдалося завантажити альбом. Онови сторінку.';personalFeedback('capsule-feedback','Не вдалося відкрити капсулу.',true);}}})());}
  await Promise.all(jobs);
  }
- function reset(){document.body.classList.remove('printing-album');++stageRevision;profile=null;$('reader-welcome').textContent='';$('library-status').textContent='Готується до відкриття';joined=false;stages=[];done=new Set();selected=null;resetJourney();resetPersonal();['profile','logout','join','route','stage-detail'].forEach(x=>show(x,false));$('display-name').value='';renderTicket();$('stage-content').replaceChildren();stageMessage('');$('stages').replaceChildren();$('season-status').textContent='Сезон готується до відкриття.';}
+ function reset(){++stageRevision;profile=null;$('reader-welcome').textContent='';$('library-status').textContent='Готується до відкриття';joined=false;stages=[];done=new Set();selected=null;resetJourney();resetPersonal();renderMemento('profile-memento','profile');['profile','logout','join','route','stage-detail'].forEach(x=>show(x,false));$('display-name').value='';renderTicket();$('stage-content').replaceChildren();stageMessage('');$('stages').replaceChildren();$('season-status').textContent='Сезон готується до відкриття.';}
  async function refresh(){
  const token=++epoch;const u=check(await db.auth.getUser());if(token!==epoch)return;
  user=u?.user||null;reset();authChrome();$('login').disabled=false;
@@ -231,11 +262,10 @@
  const m=check(await db.from('memberships').select('season_id').eq('user_id',user.id).eq('season_id',season).maybeSingle());if(token!==epoch)return;
  joined=!!m;show('join',!joined);renderTicket();show('route',joined);
  if(!joined){if(isWinter){if(page!=='ticket')location.replace(seasonURL('terminal-ticket'));else revealSeason();}return;}
- if(!isWinter)return;
  if(page==='ticket'){$('season-status').textContent=(s.published?'':'Приватний тестовий доступ активовано. ')+'Квиток видано. Наступна зупинка — капсула часу.';revealSeason();return;}
  $('passenger').textContent=profile.display_name;
  const [a,b]=await Promise.all([db.from('stages').select('stage_no,title,reading_range,is_final').eq('season_id',season).order('stage_no'),db.from('stage_progress').select('stage_no').eq('user_id',user.id).eq('season_id',season)]);
- if(token!==epoch)return;stages=check(a);done=new Set(check(b).map(x=>x.stage_no));renderStages();revealSeason();if(['map','memories','characters','book','album'].includes(page))await loadJourney();if(token!==epoch)return;if(['emotions','capsule','album'].includes(page))await loadPersonal();if(token!==epoch)return;if(page==='stage'){const s=stages.find(x=>x.stage_no===stageNumber);if(s)await openStage(s);else location.replace(seasonURL('terminal-board'));}
+ if(token!==epoch)return;stages=check(a);done=new Set(check(b).map(x=>x.stage_no));if(!isWinter){renderMemento('profile-memento','profile');return;}renderStages();revealSeason();if(['map','memories','characters','book','album'].includes(page))await loadJourney();if(token!==epoch)return;if(['emotions','capsule','album'].includes(page))await loadPersonal();if(token!==epoch)return;if(page==='stage'){const s=stages.find(x=>x.stage_no===stageNumber);if(s)await openStage(s);else location.replace(seasonURL('terminal-board'));}
  }
  function renderStages(){if(!real('stages'))return;
  const root=$('stages');root.replaceChildren();const next=stages.find(s=>!done.has(s.stage_no)),resume=real('resume-reading');if(resume){resume.hidden=!next;if(next){resume.href=seasonURL('stage-detail',next.stage_no);resume.textContent=(done.size?'Продовжити: ':'Почати: ')+next.title+' →';}}$('meter').max=Math.max(stages.length,1);$('meter').value=done.size;$('progress-text').textContent=done.size+' із '+stages.length+' етапів завершено';
@@ -275,10 +305,12 @@
  const submit=el('button','Зберегти щоденник','primary');submit.type='submit';form.append(emotions,submit,el('p','Записи доступні лише тобі серед учасників клубу.','fine'));
  form.addEventListener('submit',async e=>{e.preventDefault();if(!active()||submit.disabled)return;const payload={notes:notes.value,favorite_quote:quote.value,emotion:new FormData(form).get('emotion')||null};submit.disabled=true;try{await save('journal_entries',!!entry,payload);entry=payload;if(active()){stageMessage('Щоденник збережено.');await loadJournals();}}catch(err){if(active())stageMessage('Не вдалося зберегти щоденник. Спробуй ще раз.',true);}finally{submit.disabled=false;}});root.append(form);
  }
- function renderStageNavigation(s){const nav=real('stage-navigation');if(!nav)return;nav.replaceChildren();const index=stages.findIndex(x=>x.stage_no===s.stage_no);if(index<0)return;const prev=stages[index-1],next=stages[index+1];for(const [item,label,align] of [[prev,'← Попередній','prev'],[next,'Наступний →','next']]){if(!item)continue;const link=el('a',undefined,'stage-nav-link '+align);link.href=seasonURL('stage-detail',item.stage_no);link.append(el('small',label),el('strong',item.title));nav.append(link);}nav.hidden=!nav.childElementCount;}
+ function renderStageNavigation(s){const nav=real('stage-navigation');if(!nav)return;nav.replaceChildren();const index=stages.findIndex(x=>x.stage_no===s.stage_no);if(index<0)return;const prev=stages[index-1],next=stages[index+1];for(const [item,label,align] of [[prev,'← Попередній','prev'],[next,'Наступний →','next']]){if(!item)continue;const link=el('a',undefined,'stage-nav-link '+align);link.href=seasonURL('stage-detail',item.stage_no);link.append(el('small',label),el('strong',item.title));nav.append(link);}
+ if(!next){const finished=done.has(s.stage_no),canOpenAlbum=finished&&finalReached(),full=canOpenAlbum&&seasonCompletion().full;const onward=el('a',canOpenAlbum?(full?'Завершити подорож · до моєї відзнаки →':'До читацького альбому та підсумків →'):'До маршруту читання →',canOpenAlbum?'primary link-button stage-finish':'secondary-next stage-finish');onward.href=seasonURL(canOpenAlbum?'terminal-album':'terminal-board');nav.append(onward);}
+ nav.hidden=!nav.childElementCount;}
  function renderStageDestinations(section,content,s){
  const links=[],hasArray=key=>Array.isArray(content?.[key])&&content[key].length>0;
- const albumReady=finalReached()&&(s.is_final||s.stage_no===10);
+ const albumReady=finalReached()&&s.is_final;
  if(albumReady)links.push(['terminal-album','📔 Відкрити мій читацький альбом →',true]);
  if(s.is_final&&finalReached())links.push(['terminal-capsule','✉️ Відкрити капсулу часу',false]);
  if(stagePostcards(content,s.stage_no).length||hasArray('flight_archive'))links.push(['terminal-memories','💌 Колекція спогадів',false]);
@@ -304,8 +336,6 @@
  function loadAccount(){if(!refreshPending)refreshPending=refresh().finally(()=>{refreshPending=null;});return refreshPending;}
  async function boot(){
  renderJourney();resetPersonal();intro();
- $('print-album').addEventListener('click',()=>{if(finalReached()&&personalReady&&journalReady&&currentView==='christmas-flight'){document.body.classList.add('printing-album');try{window.print();}catch(e){document.body.classList.remove('printing-album');notice('Не вдалося відкрити друк.',true);}}});
- window.addEventListener('afterprint',()=>document.body.classList.remove('printing-album'));
  window.addEventListener('pagehide',()=>{if(isWinter){show('view-christmas-flight',false);show('season-loading',true);}});window.addEventListener('pageshow',e=>{if(e.persisted){returningToSeason=false;loadAccount().catch(fail);}});
  if(!window.supabase){show('season-loading',false);notice('Не вдалося завантажити сервіс входу. Онови сторінку.',true);return;}
  db=window.supabase.createClient(SUPABASE_URL,KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
