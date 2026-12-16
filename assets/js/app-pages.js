@@ -8,12 +8,12 @@
  const KEY='sb_publishable_Da-mtVkijGC4mG27Tl0Whg_f9Vk2HOO';
  const REDIRECT='https://siren-se.github.io/reading-club/';
  const season='christmas-flight';
- let db,user=null,profile=null,joined=false,stages=[],done=new Set(),selected=null,epoch=0,authReady=false,refreshPending=null,currentView=null,stageRevision=0,journeyRevision=0,journeyRows=[],personalRevision=0,journalRevision=0,personalJournal=[],personalReview=null,personalCapsule=null,capsuleSealed=false,capsuleStatusReady=false,personalReady=false,journalReady=false,profileStats=null,profileStatsReady=false,profileArchiveReady=false,profileSeasonAvailable=false,postcardDialog=null,postcardTrigger=null;
+ let db,user=null,profile=null,joined=false,seasonPublished=false,communityRevision=0,stages=[],done=new Set(),selected=null,epoch=0,authReady=false,refreshPending=null,currentView=null,stageRevision=0,journeyRevision=0,journeyRows=[],personalRevision=0,journalRevision=0,personalJournal=[],personalReview=null,personalCapsule=null,capsuleSealed=false,capsuleStatusReady=false,personalReady=false,journalReady=false,profileStats=null,profileStatsReady=false,profileArchiveReady=false,profileSeasonAvailable=false,postcardDialog=null,postcardTrigger=null;
  function notice(message='',bad=false){$('notice').textContent=message;$('notice').classList.toggle('error',bad);show('notice',!!message);}
  function check(r){if(r.error)throw r.error;return r.data;}
  function fail(e){if(isWinter&&!returningToSeason)show('season-loading',false);if(profile&&!profileArchiveReady&&real('profile-books'))for(const id of ['profile-books','profile-tickets','profile-stats-empty'])$(id).replaceChildren(profileEmpty('Не вдалося завантажити читацький архів. Онови сторінку.',{action:false}));notice('Не вдалося виконати дію. Спробуй ще раз або звернися до адміністратора.',true);console.warn('Reading Club:',e?.code||e?.name||'request failed');}
  function run(fn){return async event=>{event?.preventDefault();try{await fn();}catch(e){fail(e);}};}
- const pagePaths={"terminal-ticket":"ticket","terminal-board":"route","terminal-explore":"discover","terminal-literary":"book","terminal-journey":"map","terminal-characters":"characters","terminal-memories":"memories","terminal-capsule":"capsule","terminal-emotions":"emotions","terminal-music":"music","terminal-album":"album"};
+ const pagePaths={"terminal-ticket":"ticket","terminal-board":"route","terminal-explore":"discover","terminal-literary":"book","terminal-journey":"map","terminal-characters":"characters","terminal-memories":"memories","terminal-capsule":"capsule","terminal-emotions":"emotions","terminal-music":"music","terminal-album":"album","terminal-community":"community"};
  const pendingKey='rc-return-v21';let returningToSeason=false;
  const stageParam=new URLSearchParams(location.search).get('stage');
  const stageNumber=stageParam!==null&&/^(?:[0-9]|10)$/.test(stageParam)?Number(stageParam):null;
@@ -425,7 +425,7 @@
  const root=real('album-actions');if(!root)return;root.replaceChildren();root.hidden=true;if(!joined||!stages.length)return;
  root.hidden=false;const result=seasonCompletion(),next=stages.find(s=>!done.has(s.stage_no));
  if(next){const link=el('a','Продовжити маршрут: '+next.title+' →','primary link-button');link.href=seasonURL('stage-detail',next.stage_no);root.append(link);}
- if(finalReached()){const profileLink=el('a','До мого профілю →',result.full?'primary link-button':'secondary-next');profileLink.href=homeURL('profile');root.append(profileLink);}
+ if(finalReached()){const discussion=el('a','💬 Підсумкове обговорення','secondary-next');discussion.href=communityURL('final');if(result.mainComplete)root.append(discussion);const profileLink=el('a','До мого профілю →',result.full?'primary link-button':'secondary-next');profileLink.href=homeURL('profile');root.append(profileLink);}
  const seasons=el('a','Усі сезони','secondary-next');seasons.href=homeURL('seasons');root.append(seasons);
  }
  function renderAlbum(){if(!real('album-content'))return;
@@ -458,7 +458,7 @@
  if(finalReached()&&!personalReady){jobs.push((async()=>{try{const [cap,review]=await Promise.all([db.from('time_capsules').select('answers,sealed_at').eq('user_id',uid).eq('season_id',season).maybeSingle(),db.from('reviews').select('rating,body').eq('user_id',uid).eq('season_id',season).maybeSingle()]);if(rev!==personalRevision||!personalActive(token,uid))return;personalCapsule=check(cap);personalReview=check(review);personalReady=true;renderCapsule();renderReview();renderAlbum();}catch(e){if(rev===personalRevision&&personalActive(token,uid)){$('album-status').textContent='Не вдалося завантажити альбом. Онови сторінку.';personalFeedback('capsule-feedback','Не вдалося відкрити капсулу.',true);}}})());}
  await Promise.all(jobs);
  }
- function reset(){closePostcard({restore:false});++stageRevision;profileStats=null;profileStatsReady=false;profileArchiveReady=false;profileSeasonAvailable=false;profile=null;$('greeting').textContent='Вітаємо!';$('reader-welcome').textContent='';$('library-status').textContent='Готується до відкриття';joined=false;stages=[];done=new Set();selected=null;resetJourney();resetPersonal();renderHomeResume();renderProfileStats();renderMemento('profile-memento','profile');renderProfileArchive();renderProfileIdentity();['profile','logout','join','route','stage-detail'].forEach(x=>show(x,false));$('display-name').value='';renderTicket();$('stage-content').replaceChildren();stageMessage('');$('stages').replaceChildren();$('season-status').textContent='Сезон готується до відкриття.';}
+ function reset(){closePostcard({restore:false});++stageRevision;profileStats=null;profileStatsReady=false;profileArchiveReady=false;profileSeasonAvailable=false;profile=null;$('greeting').textContent='Вітаємо!';$('reader-welcome').textContent='';$('library-status').textContent='Готується до відкриття';joined=false;seasonPublished=false;stages=[];done=new Set();selected=null;resetCommunity();resetJourney();resetPersonal();renderHomeResume();renderProfileStats();renderMemento('profile-memento','profile');renderProfileArchive();renderProfileIdentity();['profile','logout','join','route','stage-detail'].forEach(x=>show(x,false));$('display-name').value='';renderTicket();$('stage-content').replaceChildren();stageMessage('');$('stages').replaceChildren();$('season-status').textContent='Сезон готується до відкриття.';}
  async function refresh(){
  const token=++epoch;const u=check(await db.auth.getUser());if(token!==epoch)return;
  user=u?.user||null;reset();authChrome();$('login').disabled=false;
@@ -469,7 +469,7 @@
  $('display-name').value=profile?.display_name||(typeof user.user_metadata?.name==='string'?user.user_metadata.name.slice(0,80):'');
  $('greeting').textContent=profile?'Вітаємо, '+profile.display_name+'!':'Створи свій читацький профіль';
  const s=check(await db.from('seasons').select('id,published').eq('id',season).maybeSingle());if(token!==epoch)return;
- profileSeasonAvailable=!!s;if(!s){profileArchiveReady=true;renderProfileArchive();$('season-status').textContent='Сезон ще не відкрито. Профіль можна створити вже зараз.';if(isWinter){if(page!=='ticket')location.replace(seasonURL('terminal-ticket'));else revealSeason();}return;}
+ profileSeasonAvailable=!!s;seasonPublished=s?.published===true;if(!s){profileArchiveReady=true;renderProfileArchive();$('season-status').textContent='Сезон ще не відкрито. Профіль можна створити вже зараз.';if(isWinter){if(page!=='ticket')location.replace(seasonURL('terminal-ticket'));else revealSeason();}return;}
  $('season-status').textContent=s.published?'Сезон відкрито. Читай у своєму темпі.':'Твій приватний тестовий доступ активовано. Отримай квиток і читай у своєму темпі.';$('library-status').textContent=s.published?'Відкрито для читачів':'Приватний тестовий доступ';
  if(!profile){$('season-status').textContent='Спочатку збережи читацьке ім’я.';return;}
  const m=check(await db.from('memberships').select('season_id').eq('user_id',user.id).eq('season_id',season).maybeSingle());if(token!==epoch)return;
@@ -478,7 +478,7 @@
  if(page==='ticket'){$('season-status').textContent=(s.published?'':'Приватний тестовий доступ активовано. ')+'Квиток видано. Наступна зупинка — капсула часу.';revealSeason();return;}
  $('passenger').textContent=profile.display_name;
  const [a,b]=await Promise.all([db.from('stages').select('stage_no,title,reading_range,is_final').eq('season_id',season).order('stage_no'),db.from('stage_progress').select('stage_no').eq('user_id',user.id).eq('season_id',season)]);
- if(token!==epoch)return;stages=check(a);done=new Set(check(b).map(x=>x.stage_no));if(!isWinter){profileArchiveReady=true;renderHomeResume();renderProfileArchive();renderProfileStats();renderMemento('profile-memento','profile');await loadProfileStats();return;}renderStages();revealSeason();if(['map','memories','characters','book','album'].includes(page))await loadJourney();if(token!==epoch)return;if(['emotions','capsule','album'].includes(page))await loadPersonal();if(token!==epoch)return;if(page==='stage'){const s=stages.find(x=>x.stage_no===stageNumber);if(s)await openStage(s);else location.replace(seasonURL('terminal-board'));}
+ if(token!==epoch)return;stages=check(a);done=new Set(check(b).map(x=>x.stage_no));if(!isWinter){profileArchiveReady=true;renderHomeResume();renderProfileArchive();renderProfileStats();renderMemento('profile-memento','profile');await loadProfileStats();return;}renderStages();revealSeason();if(page==='community')await loadCommunity();if(token!==epoch)return;if(['map','memories','characters','book','album'].includes(page))await loadJourney();if(token!==epoch)return;if(['emotions','capsule','album'].includes(page))await loadPersonal();if(token!==epoch)return;if(page==='stage'){const s=stages.find(x=>x.stage_no===stageNumber);if(s)await openStage(s);else location.replace(seasonURL('terminal-board'));}
  }
  function renderStages(){if(!real('stages'))return;
  const root=$('stages');root.replaceChildren();const next=stages.find(s=>!done.has(s.stage_no)),resume=real('resume-reading');if(resume){resume.hidden=!stages.length;if(next){resume.href=seasonURL('stage-detail',next.stage_no);resume.textContent=(done.size?'Продовжити: ':'Почати: ')+next.title+' →';}else if(stages.length){resume.href=seasonURL('terminal-album');resume.textContent='Переглянути мій читацький альбом →';}}$('meter').max=Math.max(stages.length,1);$('meter').value=done.size;$('progress-text').textContent=done.size+' із '+stages.length+' етапів завершено';
@@ -487,6 +487,61 @@
  function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
  function stageMessage(text,bad=false){$('stage-feedback').textContent=text;$('stage-feedback').classList.toggle('error',bad);}
  function textSection(root,title,value){if(typeof value!=='string'&&!(Array.isArray(value)&&value.every(v=>typeof v==='string')))return;const block=el('section',undefined,'reading-block');block.append(el('h4',title));if(Array.isArray(value)){const ul=el('ul');for(const item of value)ul.append(el('li',item));block.append(ul);}else block.append(el('p',value));root.append(block);}
+ // Shared reading: only completed stages, minimal material projection and existing protected RPC.
+ function communityURL(selection){const url=new URL(seasonURL('terminal-community'));if(selection==='final'||Number.isInteger(selection))url.searchParams.set('stage',String(selection));return url.href;}
+ function resetCommunity(){++communityRevision;const root=real('community-content');if(root)root.replaceChildren();const selector=real('community-stage');if(selector){selector.replaceChildren();selector.disabled=true;}$('community-progress').textContent='';}
+ function discussionActions(parent,heading,questions,selection,active){
+ const payload=['📖 Reading Club · «Святковий роман»',heading,'',...questions.map((q,i)=>(i+1)+'. '+q)].join('\n');
+ const box=el('div',undefined,'community-actions'),copy=el('button','Скопіювати запитання','secondary-next'),status=el('p','','fine community-copy-status');copy.type='button';status.setAttribute('role','status');
+ copy.addEventListener('click',async()=>{if(!active())return;try{await navigator.clipboard.writeText(payload);if(active()){status.textContent='Запитання скопійовано.';const old=box.querySelector('textarea');if(old)old.remove();}}catch{if(!active())return;let area=box.querySelector('textarea');if(!area){area=el('textarea');area.readOnly=true;area.rows=5;area.setAttribute('aria-label','Запитання для ручного копіювання');box.append(area);}area.value=payload;area.focus();area.select();status.textContent='Виділи й скопіюй текст вручну.';}});
+ const telegram=el('a','Поділитися в Telegram ↗','primary link-button'),url=new URL('https://t.me/share/url');url.searchParams.set('url',communityURL(selection));url.searchParams.set('text',payload);telegram.href=url.href;telegram.target='_blank';telegram.rel='noopener noreferrer';
+ box.append(copy,telegram,status);parent.append(box,el('p','Обери відповідну гілку в Telegram, щоб не розкрити сюжет іншим читачам. Особисті записи не додаються.','fine'));
+ }
+ async function renderSharedPoll(root,s,opts,active){
+ if(!active())return;
+ if(!seasonPublished){root.replaceChildren(el('p','Спільні підсумки відкриються після публікації сезону та щонайменше п’яти дійсних відповідей.','fine'));return;}
+ root.replaceChildren(el('p','Завантажуємо спільні результати…','fine'));
+ try{const data=check(await db.rpc('reading_poll_summary',{p_season:season,p_stage:s.stage_no}));if(!active())return;root.replaceChildren();
+ if(!data?.ready||!Array.isArray(data.options)||!Number.isInteger(data.total)||data.total<5){root.append(el('p','Спільні підсумки з’являться після щонайменше п’яти дійсних відповідей.','fine'));return;}
+ // Accept only complete, consistent option totals; never use fabricated or partial counts.
+ const valid=data.options.length===opts.length&&new Set(data.options.map(o=>o?.choice)).size===opts.length&&data.options.every(o=>o&&opts.includes(o.choice)&&Number.isInteger(o.count)&&o.count>=0&&o.count<=data.total)&&data.options.reduce((n,o)=>n+o.count,0)===data.total;
+ if(!valid){root.append(el('p','Не вдалося підтвердити підсумки. Спробуй оновити.','fine'));return;}
+ root.append(el('h4','Як відповіли читачі'),el('p','Усього відповідей: '+data.total,'fine'));for(const choice of opts){const option=data.options.find(o=>o.choice===choice),row=el('div',undefined,'poll-result'),meter=el('progress');meter.max=data.total;meter.value=option.count;meter.setAttribute('aria-label',choice);row.append(el('span',choice),meter,el('strong',Math.round(option.count/data.total*100)+'%'));root.append(row);}
+ }catch(e){if(active())root.replaceChildren(el('p','Не вдалося завантажити спільні результати. Спробуй оновити.','fine'));}
+ }
+ async function loadCommunity(){
+ if(page!=='community'||!joined||!user)return;const selector=real('community-stage'),root=real('community-content');if(!selector||!root)return;
+ const completed=stages.filter(s=>done.has(s.stage_no)),fullMain=seasonCompletion().mainComplete;
+ selector.replaceChildren();$('community-progress').textContent='Відкрито '+completed.length+' із '+stages.length+' обговорень';selector.disabled=!completed.length;
+ if(!completed.length){root.replaceChildren(el('p','Заверши перший етап, щоб відкрити запитання та голосування.','stage-lock'));return;}
+ for(const s of completed){const option=el('option',String(s.stage_no).padStart(2,'0')+' · '+s.title);option.value=String(s.stage_no);selector.append(option);}
+ if(fullMain){const option=el('option','Підсумкове обговорення книжки');option.value='final';selector.append(option);}
+ const requested=new URLSearchParams(location.search).get('stage'),valid=requested==='final'?fullMain:completed.some(s=>String(s.stage_no)===requested);
+ selector.value=valid?requested:String(completed.at(-1).stage_no);
+ if(requested!==null&&!valid)$('community-progress').textContent+=' · Цей етап ще не відкрито.';
+ const token=epoch,uid=user.id;
+ const choose=async()=>{const choice=selector.value;if(token!==epoch||uid!==user?.id||!joined)return;
+ const s=completed.find(x=>String(x.stage_no)===choice),final=choice==='final'&&fullMain;
+ if(!s&&!final)return;const revision=++communityRevision,active=()=>token===epoch&&revision===communityRevision&&uid===user?.id&&joined&&(final?seasonCompletion().mainComplete:done.has(s.stage_no));root.replaceChildren();
+ if(final){const card=el('section',undefined,'community-card'),questions=['Яка мить цієї книжки залишиться з тобою?','Як змінилося твоє ставлення до героїв від початку до фіналу?','Яку тему роману хотілося б обговорити довше?','Кому ти порадила б цю книжку й чому?'];card.append(el('h3','Підсумкове обговорення'),el('p','Поділися враженнями від усієї основної історії. Бонусний етап обговорюй окремо.'));const list=el('ol');for(const q of questions)list.append(el('li',q));card.append(list);discussionActions(card,'Підсумкове обговорення',questions,'final',active);const link=el('a','До мого читацького альбому →','secondary-next');link.href=seasonURL('terminal-album');card.append(link);root.append(card);return;}
+ root.append(el('p','Завантажуємо обговорення…','fine'));
+ try{const [material,voteResult]=await Promise.all([db.from('stage_materials').select('discussion:content->discussion,poll_question:content->>poll_question,poll_options:content->poll_options').eq('season_id',season).eq('stage_no',s.stage_no).eq('phase','after').maybeSingle(),db.from('reader_votes').select('choice').eq('user_id',uid).eq('season_id',season).eq('stage_no',s.stage_no).maybeSingle()]);
+ if(!active())return;const content=check(material);root.replaceChildren();if(!content){root.append(el('p','Матеріали цього етапу поки недоступні.','fine'));return;}
+ const card=el('section',undefined,'community-card');card.append(el('small',formatReadingRange(s.reading_range),'community-range'),el('h3',s.title));const questions=Array.isArray(content.discussion)?content.discussion.filter(q=>typeof q==='string'&&q.trim()):typeof content.discussion==='string'?[content.discussion]:[];
+ if(questions.length){card.append(el('h4','Поговорімо про прочитане'));const list=el('ol');for(const question of questions)list.append(el('li',question));card.append(list);discussionActions(card,'Етап '+String(s.stage_no).padStart(2,'0')+' · '+s.title+' · '+formatReadingRange(s.reading_range),questions,s.stage_no,active);}
+ else card.append(el('p','Запитання до цього етапу ще готуються.','fine'));
+ root.append(card);
+ if(typeof content.poll_question==='string'&&Array.isArray(content.poll_options)){
+ const poll=el('section',undefined,'community-card community-poll'),opts=[...new Set(content.poll_options.filter(x=>typeof x==='string'))],summary=el('div',undefined,'poll-summary');summary.setAttribute('aria-live','polite');poll.append(el('h3','📊 Голосування'),el('p',content.poll_question,'community-question'));const link=el('a','Перейти до голосування →','secondary-next');link.href=seasonURL('stage-detail',s.stage_no)+'#stage-poll';
+ if(voteResult.error){poll.append(el('p','Не вдалося перевірити твою відповідь.','fine'),link);}
+ else if(!opts.includes(voteResult.data?.choice)){poll.append(el('p','Щоб побачити підсумки, спочатку проголосуй на сторінці етапу.','fine'),link);}
+ else{poll.append(el('p','✓ Твоя відповідь зарахована','community-voted'),summary);link.textContent='Переглянути свою відповідь →';const refreshButton=el('button','Оновити результати','secondary-next');refreshButton.type='button';refreshButton.addEventListener('click',async()=>{if(!active()||refreshButton.disabled)return;refreshButton.disabled=true;try{await renderSharedPoll(summary,s,opts,active);}finally{refreshButton.disabled=false;}});if(seasonPublished)poll.append(refreshButton);poll.append(link);root.append(poll);await renderSharedPoll(summary,s,opts,active);return;}
+ root.append(poll);}
+ }catch(e){if(active())root.replaceChildren(el('p','Не вдалося завантажити обговорення. Спробуй оновити сторінку.','fine'));}
+ };
+ selector.onchange=()=>{if(token!==epoch||uid!==user?.id)return;const selection=selector.value,validSelection=selection==='final'?fullMain:completed.some(s=>String(s.stage_no)===selection);if(!validSelection)return;history.replaceState(null,'',communityURL(selection==='final'?'final':Number(selection)));$('community-progress').textContent='Відкрито '+completed.length+' із '+stages.length+' обговорень';void choose();};
+ await choose();
+ }
  async function readerTools(root,content,s,token,revision){
  const uid=user?.id;if(!uid||!joined)return;
  const base=t=>db.from(t).select('*').eq('user_id',uid).eq('season_id',season).eq('stage_no',s.stage_no).maybeSingle();
@@ -497,12 +552,10 @@
  const keys={user_id:uid,season_id:season,stage_no:s.stage_no};
  const save=async(table,exists,payload)=>{let query=db.from(table);let result=await(exists?query.update(payload).eq('user_id',uid).eq('season_id',season).eq('stage_no',s.stage_no):query.insert({...keys,...payload}));if(!exists&&result.error?.code==='23505')result=await db.from(table).update(payload).eq('user_id',uid).eq('season_id',season).eq('stage_no',s.stage_no);check(result);};
  if(typeof content.poll_question==='string'&&Array.isArray(content.poll_options)){
- const form=el('form',undefined,'reading-block reading-form');const field=el('fieldset');field.append(el('legend',content.poll_question));const opts=content.poll_options.filter(v=>typeof v==='string');
+ const form=el('form',undefined,'reading-block reading-form');form.id='stage-poll';const field=el('fieldset');field.append(el('legend',content.poll_question));const opts=content.poll_options.filter(v=>typeof v==='string');
  for(const option of opts){const label=el('label',undefined,'vote-option');const input=el('input');input.type='radio';input.name='vote';input.value=option;input.checked=vote?.choice===option;input.required=true;label.append(input,el('span',option));field.append(label);}
  const submit=el('button',vote?'Оновити відповідь':'Зберегти відповідь','primary');submit.type='submit';const summary=el('div',undefined,'poll-summary');summary.setAttribute('aria-live','polite');
- const renderPoll=async()=>{if(!active()||!vote)return;summary.replaceChildren(el('p','Завантажуємо спільні результати…','fine'));try{const data=check(await db.rpc('reading_poll_summary',{p_season:season,p_stage:s.stage_no}));if(!active())return;summary.replaceChildren();if(!data?.ready||!Array.isArray(data.options)||!Number.isInteger(data.total)||data.total<5){summary.append(el('p','Спільні підсумки з’являться після щонайменше п’яти дійсних відповідей.','fine'));return;}
- summary.append(el('h4','Як відповіли читачі'),el('p','Усього відповідей: '+data.total,'fine'));for(const option of data.options){if(!opts.includes(option.choice)||!Number.isInteger(option.count)||option.count<0||option.count>data.total)continue;const row=el('div',undefined,'poll-result'),meter=el('progress');meter.max=data.total;meter.value=option.count;meter.setAttribute('aria-label',option.choice);row.append(el('span',option.choice),meter,el('strong',Math.round(option.count/data.total*100)+'%'));summary.append(row);}
- }catch(err){if(active())summary.replaceChildren(el('p','Не вдалося завантажити спільні результати.','fine'));}};
+ const renderPoll=async()=>{if(!active()||!vote)return;await renderSharedPoll(summary,s,opts,active);};
  form.append(el('h4','Голосування'),field,submit,el('p','Імена та індивідуальні відповіді інших учасників не відображаються. Після п’яти відповідей доступні загальні підсумки.','fine'),summary);
  form.addEventListener('submit',async e=>{e.preventDefault();if(!active()||submit.disabled)return;const choice=new FormData(form).get('vote');if(!opts.includes(choice))return;submit.disabled=true;try{await save('reader_votes',!!vote,{choice});vote={choice};if(active()){submit.textContent='Оновити відповідь';stageMessage('Відповідь збережено.');await renderPoll();}}catch(err){if(active())stageMessage('Не вдалося зберегти відповідь. Спробуй ще раз.',true);}finally{submit.disabled=false;}});
  root.append(form);if(vote)void renderPoll();
@@ -523,6 +576,7 @@
  nav.hidden=!nav.childElementCount;}
  function renderStageDestinations(section,content,s){
  const links=[],hasArray=key=>Array.isArray(content?.[key])&&content[key].length>0;
+ if(hasArray('discussion')||typeof content?.poll_question==='string')links.push(['terminal-community','💬 Обговорити цей етап',false]);
  const albumReady=finalReached()&&s.is_final;
  if(albumReady)links.push(['terminal-album','📔 Відкрити мій читацький альбом →',true]);
  if(s.is_final&&finalReached())links.push(['terminal-capsule','✉️ Відкрити капсулу часу',false]);
@@ -531,7 +585,7 @@
  if(hasArray('character_cards')||hasArray('character_updates'))links.push(['terminal-characters','👥 Оновлені досьє героїв',false]);
  if(!links.length)return;
  const nav=el('nav',undefined,'stage-destinations');nav.setAttribute('aria-label','Матеріали клубу після цього етапу');nav.append(el('h4','Далі у клубі'));
- const actions=el('div',undefined,'stage-destination-links');for(const [id,label,primary] of links){const link=el('a',label,primary?'primary link-button':'secondary-next');link.href=seasonURL(id);actions.append(link);}nav.append(actions);section.append(nav);
+ const actions=el('div',undefined,'stage-destination-links');for(const [id,label,primary] of links){const link=el('a',label,primary?'primary link-button':'secondary-next');link.href=id==='terminal-community'?communityURL(s.stage_no):seasonURL(id);actions.append(link);}nav.append(actions);section.append(nav);
  }
  async function openStage(s){
  if(!joined||!s||currentView!=='christmas-flight')return;if(page!=='stage'||stageNumber!==s.stage_no){navigateTerminal('stage-detail',s.stage_no);return;}const token=epoch,revision=++stageRevision;selected=s;show('stage-detail');renderStageNavigation(s);$('season-menu-current').textContent=s.title;$('stage-title').textContent=s.title;$('stage-range').textContent=formatReadingRange(s.reading_range);$('stage-content').replaceChildren();stageMessage('');show('complete',false);
@@ -544,6 +598,7 @@
  else if(before){$('stage-content').append(el('p','Літературний розбір, голосування та щоденник відкриються після позначення етапу завершеним.','stage-lock'));show('complete',!done.has(s.stage_no));}
  if(token!==epoch||revision!==stageRevision||selected!==s)return;
  $('complete').textContent=s.stage_no===0?'Завершити знайомство':'Позначити прочитаним';
+ if(location.hash==='#stage-poll'&&done.has(s.stage_no))real('stage-poll')?.scrollIntoView({block:'start'});
 
  }
  function loadAccount(){if(!refreshPending)refreshPending=refresh().finally(()=>{refreshPending=null;});return refreshPending;}
@@ -563,3 +618,4 @@
  }
  boot().catch(fail);
 })();
+
