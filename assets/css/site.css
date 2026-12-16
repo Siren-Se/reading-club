@@ -179,3 +179,36 @@ body[data-season-page] .stage:focus-visible,body[data-season-page] .stage:hover{
 @media(max-width:650px){body[data-season-page] .season-menu{top:calc(5px + env(safe-area-inset-top))}body[data-season-page] .season-menu .terminal-menu{grid-template-columns:repeat(3,minmax(0,1fr));max-height:45vh}body[data-season-page] .season-menu .season-link{font-size:11px}body[data-season-page] .terminal-panel{padding:18px 15px}body[data-season-page] .reading-form textarea,body[data-season-page] .reading-form select{font-size:16px}.stage-navigation{gap:8px}.stage-nav-link{padding:10px}}
 @media(max-width:340px){body[data-season-page] .season-menu .terminal-menu{grid-template-columns:repeat(2,minmax(0,1fr))}.stage-nav-link strong{font-size:13px}}
 @media print{body.printing-album #season-loading,body.printing-album .stage-navigation{display:none!important}}
+
+/* v22 — readable chapter ranges, geographical story atlas and emoji journal */
+#stage-range{display:inline-flex;align-items:center;gap:7px;margin:12px 0 2px;padding:7px 12px;border-radius:8px;background:#e9dfcb;color:#193c30;font-weight:650;font-size:15px;line-height:1.4}
+#stage-range::before{content:'📖';font-size:18px}#stage-range:empty{display:none}
+.atlas-controls{display:flex;align-items:center;gap:7px;margin-bottom:10px}
+.atlas-controls button{flex:1;min-width:0;padding:9px 6px;min-height:42px;border:1px solid #ab9563;border-radius:8px;background:#294b3d;color:#f2e2c1;font:600 12px/1.3 system-ui,sans-serif;overflow-wrap:anywhere}
+.atlas-controls button[aria-pressed=true]{background:#e0c38b;color:#193c30;border-color:#eacb92}
+.atlas-controls button:disabled{opacity:.55}
+.story-atlas #story-coordinates{display:block;width:100%;height:auto;max-height:none;background:#193c30;border:1px solid #ae956145;border-radius:8px;overflow:hidden}
+.atlas-ocean{fill:#193e32}.atlas-land{fill:#849b7d;stroke:#b4c5a0;stroke-width:.65;stroke-linejoin:round}
+.atlas-geolabel{fill:#183d31;font-family:system-ui,sans-serif;font-size:12px;font-weight:650;paint-order:stroke;stroke:#9bb091;stroke-width:1.2}
+.atlas-geolabel.ocean-label{fill:#b5cdb9;font-size:10px;font-weight:500;letter-spacing:1px;stroke:#193e32;stroke-width:1.2}
+.atlas-zoomed .atlas-geolabel{opacity:.78}
+.atlas-pin{cursor:pointer}.atlas-pin-halo{fill:#f4d39166;stroke:#e6c988;stroke-width:.75;pointer-events:none}.atlas-pin-dot{fill:#e0bd79;stroke:#243c2d;stroke-width:1.7;pointer-events:none}.atlas-pin.selected .atlas-pin-dot{fill:#ffe2a1;stroke:#53362a;stroke-width:2}.atlas-pin-number{fill:#1d3b30;font-family:system-ui,sans-serif;font-weight:800;pointer-events:none}
+.story-route-stops .atlas-stop{display:flex;align-items:center;gap:8px;min-height:46px}
+.atlas-stop-number{display:grid;place-items:center;width:25px;height:25px;flex:none;border:1px solid currentColor;border-radius:50%;font-size:11px;font-weight:700}
+.atlas-stop-name{min-width:0;overflow-wrap:anywhere}
+.emotion-picker{border:0;padding:0;min-width:0;margin:12px 0 18px}
+.emotion-picker legend{font-weight:650;margin:0 0 10px;font-size:15px;color:#193c30}
+.emotion-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.emotion-choice{position:relative;display:block;min-width:0;cursor:pointer}.emotion-choice input{position:absolute;opacity:0;width:1px;height:1px;margin:0;padding:0}
+.emotion-choice-surface{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:75px;padding:8px 4px;border:1px solid #d2bd94;border-radius:11px;background:#fffaf0;color:#193c30;text-align:center;position:relative}
+.emotion-choice-icon{font-size:27px;line-height:1.1}.emotion-choice-label{font-size:12px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.emotion-choice input:checked+.emotion-choice-surface{border:2px solid #527451;background:#e6eadb;padding:7px 3px}
+.emotion-choice input:checked+.emotion-choice-surface::after{content:'✓';position:absolute;right:4px;top:2px;color:#315a40;font-size:12px;font-weight:800}
+.emotion-choice input:focus-visible+.emotion-choice-surface{outline:2px solid #ad8a51;outline-offset:3px}
+.emotion-row{grid-template-columns:minmax(105px,max-content) minmax(0,1fr) 26px}
+@media(max-width:480px){.emotion-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.emotion-choice-surface{flex-direction:row;justify-content:flex-start;min-height:55px;padding:9px 10px;gap:8px}.emotion-choice input:checked+.emotion-choice-surface{padding:8px 9px}.emotion-choice-label{text-align:left;font-size:13px}.emotion-choice-icon{font-size:25px}.atlas-geolabel{font-size:14px}.atlas-geolabel.ocean-label{font-size:11px}.atlas-controls button{font-size:11px}}
+@media(max-width:340px){.emotion-choice-surface{padding:7px 6px;gap:5px}.emotion-choice input:checked+.emotion-choice-surface{padding:6px 5px}.emotion-choice-label{font-size:12px}}
+
+@media(max-width:480px){.story-atlas{padding:8px}.story-atlas #story-coordinates{border-radius:6px}}
+
+.atlas-zoomed .atlas-geolabel{font-size:var(--atlas-label-size,7px);stroke-width:.6;opacity:.85}.atlas-zoomed .atlas-geolabel.ocean-label{font-size:var(--atlas-label-size,6px);letter-spacing:.4px}
