@@ -1,0 +1,91 @@
+/* Decorative interactions scoped to winter pages. */
+.winter-magic{min-width:0;margin:-2px 0 0;position:relative;isolation:isolate}
+.winter-magic-button{position:relative;display:flex;align-items:center;width:100%;min-height:72px;gap:12px;padding:6px 12px 6px 8px;overflow:hidden;border:1px solid #cbb589;border-radius:12px;background:radial-gradient(ellipse at 14% 60%,#f3dfb2 0%,transparent 43%),linear-gradient(115deg,#fff9ea,#f7eedb);color:#193c30;text-align:left;box-shadow:0 2px 7px #44351e0c;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.winter-magic-button:hover{border-color:#a58b53}
+.winter-magic-button:focus-visible{outline:2px solid #8e6939;outline-offset:3px}
+.winter-magic-art{width:62px;height:58px;flex:0 0 62px;display:grid;place-items:center;position:relative;pointer-events:none;z-index:1}
+.winter-magic-copy{flex:1;min-width:0;position:relative;z-index:2;line-height:1.35}
+.winter-magic-title{font-family:Georgia,serif;font-weight:bold;font-size:16px;display:block}
+.winter-magic-status{font-size:12px;display:block;color:#685534;overflow-wrap:anywhere;margin-top:2px}
+.winter-magic-spark{color:#a58243;font-size:20px;flex:0 0 22px;text-align:center;position:relative;z-index:2}
+.winter-magic-figure{display:block;position:relative;width:54px;height:54px;transform-origin:50% 25%;animation:wm-sway 4.8s ease-in-out infinite}
+.winter-magic-figure i{display:block;position:absolute;box-sizing:border-box}
+.winter-magic .wm-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.winter-magic .wm-particle{position:absolute;left:var(--x);top:var(--y);font:var(--size)/1 Georgia,serif;color:var(--tone,#a58040);animation:wm-burst 1.35s var(--delay) ease-out both}
+.winter-magic .wm-flake{position:absolute;top:-12px;left:var(--x);font-size:var(--size);color:#a9946c;opacity:0;animation:wm-snow 5.8s var(--delay) linear infinite}
+.winter-magic .wm-flake:nth-child(2n){color:#fffdf5;text-shadow:0 0 2px #b8a481}
+.winter-magic[data-charm=snow] .winter-magic-figure{display:grid;place-items:center;font:48px/1 Georgia,serif;color:#fefdf6;text-shadow:0 1px 1px #628877,0 0 3px #4a7463,1px 0 #4a7463,-1px 0 #4a7463;animation:wm-twinkle 3.4s ease-in-out infinite}
+.winter-magic[data-charm=snow] .winter-magic-figure::before{content:'❄'}
+/* Gingerbread: baked edges and icing. */
+.winter-magic[data-charm=cookie] .winter-magic-figure{width:49px;height:54px}
+.wm-cookie-head,.wm-cookie-body,.wm-cookie-arm,.wm-cookie-leg{background:#b97442;border:1px solid #8a492e;box-shadow:inset 2px 2px 3px #e0a66a;border-radius:9px}
+.wm-cookie-head{width:22px;height:22px;left:14px;top:0;z-index:2;border-radius:50%}
+.wm-cookie-head::before{content:'';position:absolute;left:5px;top:7px;width:3px;height:3px;border-radius:50%;background:#fff8e6;box-shadow:8px 0 #fff8e6}
+.wm-cookie-head::after{content:'';position:absolute;left:6px;top:9px;width:8px;height:6px;border-bottom:2px solid #fff8e6;border-radius:50%}
+.wm-cookie-body{width:22px;height:29px;left:14px;top:19px;z-index:2}
+.wm-cookie-body::before{content:'';position:absolute;left:8px;top:7px;width:4px;height:4px;background:#fff5db;border-radius:50%;box-shadow:0 8px #fff5db}
+.wm-cookie-arm{width:13px;height:24px;top:18px;left:4px;transform:rotate(46deg)}
+.wm-cookie-arm:nth-of-type(4){left:33px;transform:rotate(-46deg)}
+.wm-cookie-leg{width:13px;height:22px;left:12px;top:32px;transform:rotate(19deg)}
+.wm-cookie-leg:last-child{left:27px;transform:rotate(-19deg)}
+.wm-cookie-arm::after,.wm-cookie-leg::after{content:'';position:absolute;bottom:5px;left:1px;right:1px;height:3px;background:#fff5db;clip-path:polygon(0 30%,25% 80%,50% 30%,75% 80%,100% 30%,100% 100%,0 100%)}
+/* Mistletoe: green leaves, ivory berries and ribbon. */
+.wm-mistle-stem{width:3px;height:40px;left:26px;top:6px;background:#5f7745;border-radius:2px;transform:rotate(-9deg)}
+.wm-mistle-leaf{width:14px;height:30px;border-radius:90% 5% 90% 8%;border:1px solid #52694a;background:linear-gradient(120deg,#829965,#3d6c4c);transform-origin:bottom center;left:20px;top:5px;transform:rotate(-49deg)}
+.wm-mistle-leaf.l2{transform:rotate(47deg) scaleY(.95);left:21px;top:2px}
+.wm-mistle-leaf.l3{transform:rotate(-88deg) scale(.8);left:21px;top:12px}
+.wm-mistle-leaf.l4{transform:rotate(88deg) scale(.8);left:21px;top:10px}
+.wm-mistle-berry{width:8px;height:8px;border-radius:50%;background:#fff9dc;border:1px solid #b6aa82;left:20px;top:29px;z-index:2;box-shadow:9px 3px #fff9dc,4px 10px #f6e7ba}
+.wm-mistle-ribbon{left:20px;top:4px;width:16px;height:9px;background:#8b3740;clip-path:polygon(0 0,50% 40%,100% 0,100% 100%,50% 60%,0 100%)}
+/* Ribbon-wrapped gift with hinged lid. */
+.wm-gift-box{width:35px;height:28px;left:10px;top:22px;border:1px solid #8e493c;border-radius:2px;background:linear-gradient(115deg,#a44b43,#78353b);box-shadow:inset 2px 0 #cd6d56}
+.wm-gift-box::after,.wm-gift-lid::after{content:'';position:absolute;inset:0 auto 0 43%;width:17%;background:#e7c684}
+.wm-gift-lid{width:41px;height:10px;left:7px;top:16px;background:#96433a;border:1px solid #723138;border-radius:2px;z-index:2;transform-origin:50% 80%}
+.wm-gift-bow{width:23px;height:12px;left:16px;top:4px;transform:rotate(-8deg)}
+.wm-gift-bow::before,.wm-gift-bow::after{content:'';position:absolute;width:10px;height:9px;border:3px solid #b9954e;border-radius:65% 65% 12% 65%;transform:rotate(28deg)}
+.wm-gift-bow::after{left:10px;transform:rotate(104deg)}
+/* Brass bell. */
+.wm-bell-loop{left:22px;top:3px;width:11px;height:12px;border:3px solid #b79751;border-radius:50%}
+.wm-bell-body{width:36px;height:34px;left:9px;top:12px;background:linear-gradient(100deg,#9e6d2d,#f6d995 47%,#c19a51 78%,#96632b);clip-path:polygon(35% 0,65% 0,78% 12%,86% 79%,100% 90%,100% 100%,0 100%,0 90%,14% 79%,22% 12%);border-radius:50% 50% 15% 15%}
+.wm-bell-bottom{width:38px;height:5px;left:8px;top:43px;background:#a47b38;border-radius:50%;border-top:1px solid #f4d393}
+.wm-bell-clapper{width:10px;height:8px;left:22px;top:45px;background:#a77a35;border-radius:50%}
+/* Candle and living flame. */
+.wm-candle-wax{width:20px;height:29px;left:17px;top:20px;background:linear-gradient(100deg,#bca773,#fff4cf 55%,#ddc48c);border-radius:3px 3px 5px 5px;border:1px solid #bc9d62;box-shadow:0 4px 6px #816d3b3a}
+.wm-candle-wax::before{content:'';position:absolute;width:6px;height:13px;top:0;left:3px;background:#fff9e4;border-radius:0 0 4px 4px}
+.wm-candle-wick{width:2px;height:5px;left:26px;top:16px;background:#574732}
+.wm-candle-flame{width:13px;height:19px;left:21px;top:1px;background:radial-gradient(ellipse at 58% 75%,#fff7c6 5%,#f6ce6e 42%,#c98a3c 85%);border-radius:75% 15% 65% 50%;transform:rotate(-15deg);transform-origin:50% 100%;box-shadow:0 0 11px #e9b953aa;animation:wm-flame 1.7s ease-in-out infinite alternate}
+.wm-candle-plate{width:41px;height:6px;left:6px;top:49px;border-radius:50%;background:#ab8f53}
+/* Christmas bauble. */
+.wm-ornament-string{width:1px;height:11px;top:0;left:26px;background:#aa8c50}
+.wm-ornament-cap{width:14px;height:5px;top:9px;left:20px;background:linear-gradient(90deg,#98713b,#e6c98a,#98713b);border-radius:2px}
+.wm-ornament-ball{width:39px;height:39px;left:7px;top:13px;border-radius:50%;border:1px solid #6b2f36;background:radial-gradient(circle at 27% 24%,#e4b48f,#a34c43 22%,#73383c 74%);box-shadow:0 3px 5px #7f543844;overflow:hidden}
+.wm-ornament-ball::before,.wm-ornament-ball::after{content:'';position:absolute;inset:14px -2px auto;height:3px;background:#d9b76f;transform:rotate(-17deg);box-shadow:0 7px #d9b76f}
+.wm-ornament-ball::after{inset:0 auto auto 17px;width:1px;height:39px;transform:rotate(12deg);box-shadow:none;opacity:.6}
+/* Gold guiding star. */
+.wm-star-shape{left:4px;top:4px;width:46px;height:46px;background:linear-gradient(120deg,#f7e7af,#d4ab53 49%,#a78037);clip-path:polygon(50% 0,61% 34%,98% 35%,69% 57%,80% 94%,50% 72%,20% 94%,31% 57%,2% 35%,39% 34%)}
+.wm-star-shape::after{content:'';position:absolute;left:50%;top:7px;height:30px;width:1px;background:#fff6ce;transform:rotate(25deg)}
+.winter-magic.is-active .winter-magic-spark{animation:wm-spark .9s ease-out}
+.winter-magic.is-active[data-charm=snow] .winter-magic-figure{animation:wm-spin .9s ease-out}
+.winter-magic.is-active[data-charm=cookie] .winter-magic-figure{animation:wm-cookie-dance .85s ease-in-out}
+.winter-magic.is-active[data-charm=mistletoe] .winter-magic-figure{animation:wm-wiggle .95s ease-in-out}
+.winter-magic.is-active[data-charm=gift] .wm-gift-lid,.winter-magic.is-active[data-charm=gift] .wm-gift-bow{animation:wm-open 1.25s ease-in-out both}
+.winter-magic.is-active[data-charm=bell] .winter-magic-figure{animation:wm-ring 1s ease-in-out}
+.winter-magic.is-active[data-charm=candle] .wm-candle-flame{animation:wm-light 1s ease-out}
+.winter-magic.is-active[data-charm=ornament] .winter-magic-figure{animation:wm-wiggle .95s ease-in-out}
+.winter-magic.is-active[data-charm=star] .winter-magic-figure{animation:wm-star-pop 1s ease-out}
+@keyframes wm-sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes wm-twinkle{0%,100%{transform:scale(.94) rotate(-7deg)}50%{transform:scale(1.04) rotate(7deg)}}
+@keyframes wm-flame{to{transform:rotate(10deg) scale(.84,1.08)}}
+@keyframes wm-snow{0%{transform:translate(0,-8px);opacity:0}15%,85%{opacity:.6}100%{transform:translate(20px,91px);opacity:0}}
+@keyframes wm-burst{0%{opacity:0;transform:translate(0,0) scale(.6)}25%{opacity:.85}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(1.08)}}
+@keyframes wm-spark{50%{transform:scale(1.55) rotate(45deg);color:#b58336}}
+@keyframes wm-spin{0%{transform:rotate(0)}65%{transform:rotate(220deg) scale(1.14)}100%{transform:rotate(360deg)}}
+@keyframes wm-cookie-dance{0%,100%{transform:rotate(0)}25%{transform:rotate(-11deg) translateY(-4px)}50%{transform:rotate(11deg) translateY(-7px)}75%{transform:rotate(-8deg)}}
+@keyframes wm-wiggle{0%,100%{transform:rotate(0)}20%{transform:rotate(17deg)}45%{transform:rotate(-14deg)}70%{transform:rotate(9deg)}}
+@keyframes wm-ring{0%,100%{transform:rotate(0)}15%,55%{transform:rotate(22deg)}35%,75%{transform:rotate(-20deg)}}
+@keyframes wm-open{0%,100%{transform:translate(0,0) rotate(0)}35%,65%{transform:translate(9px,-10px) rotate(21deg)}}
+@keyframes wm-light{0%,100%{transform:scale(1) rotate(-12deg)}45%{transform:scale(1.3,1.7) rotate(8deg);box-shadow:0 0 20px #deaf5e}}
+@keyframes wm-star-pop{0%,100%{transform:scale(1) rotate(0)}45%{transform:scale(1.2) rotate(18deg)}}
+body.motion-paused .winter-magic *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.winter-magic *,.winter-magic *::before,.winter-magic *::after{animation:none!important}.winter-magic .wm-particles{display:none}}
+@media(max-width:350px){.winter-magic-button{gap:8px;padding-right:8px}.winter-magic-art{flex-basis:54px;width:54px}.winter-magic-title{font-size:15px}.winter-magic-spark{flex-basis:16px;font-size:16px}}
