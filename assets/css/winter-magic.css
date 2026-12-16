@@ -1,23 +1,48 @@
-/* Decorative interactions scoped to winter pages. */
-.winter-magic{min-width:0;margin:-2px 0 0;position:relative;isolation:isolate}
-.winter-magic-button{position:relative;display:flex;align-items:center;width:100%;min-height:72px;gap:12px;padding:6px 12px 6px 8px;overflow:hidden;border:1px solid #cbb589;border-radius:12px;background:radial-gradient(ellipse at 14% 60%,#f3dfb2 0%,transparent 43%),linear-gradient(115deg,#fff9ea,#f7eedb);color:#193c30;text-align:left;box-shadow:0 2px 7px #44351e0c;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.winter-magic-button:hover{border-color:#a58b53}
-.winter-magic-button:focus-visible{outline:2px solid #8e6939;outline-offset:3px}
-.winter-magic-art{width:62px;height:58px;flex:0 0 62px;display:grid;place-items:center;position:relative;pointer-events:none;z-index:1}
-.winter-magic-copy{flex:1;min-width:0;position:relative;z-index:2;line-height:1.35}
-.winter-magic-title{font-family:Georgia,serif;font-weight:bold;font-size:16px;display:block}
-.winter-magic-status{font-size:12px;display:block;color:#685534;overflow-wrap:anywhere;margin-top:2px}
-.winter-magic-spark{color:#a58243;font-size:20px;flex:0 0 22px;text-align:center;position:relative;z-index:2}
+/* Full-viewport seasonal scene. No layout space or panel; all noninteractive layers pass touches through. */
+.winter-magic[hidden],.wm-scene[hidden]{display:none!important}
+.wm-scene{position:fixed;inset:0;z-index:6;overflow:hidden;pointer-events:none;isolation:isolate;--wm-w:calc(100vw - 44px);--wm-h:calc(100vh - 44px)}
+@supports(height:100dvh){.wm-scene{--wm-h:calc(100dvh - 44px)}}
+.wm-ambient,.wm-bursts{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.wm-ambient{z-index:0}
+.wm-bursts{z-index:2}
+.wm-flake{position:absolute;top:-24px;left:var(--x);font:var(--size)/1 Georgia,serif;color:#fffdf5;text-shadow:0 1px 2px #718d7fa6,0 0 2px #62887780;opacity:0;animation:wm-fall var(--duration) var(--delay) linear infinite}
+.wm-flake:nth-child(3n){color:#d0bd8b;text-shadow:0 0 2px #846d4680}
+.wm-flyer{position:absolute;left:0;top:0;z-index:1;width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;margin:0;padding:0;background:transparent;border:0;border-radius:50%;box-shadow:none;color:#193c30;pointer-events:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;opacity:.9;transform:translate3d(calc(var(--wm-w)*var(--x0)),calc(var(--wm-h)*var(--y0)),0);animation:wm-journey var(--duration) var(--delay) linear infinite}
+.wm-flyer[data-charm=snow]{animation-name:wm-drift-fall;opacity:.86}
+.wm-flyer.is-active,.wm-flyer:focus-visible{animation-play-state:paused;opacity:1;z-index:3}
+.wm-flyer:focus-visible{outline:2px solid #9d7b3d;outline-offset:1px;background:#fff7e7b8}
+.wm-flyer.wm-blocked{visibility:hidden;pointer-events:none}
+.wm-scene.wm-scrolling .wm-flyer{pointer-events:none;opacity:.28}
+.wm-flyer.wm-muted:not(.is-active):not(:focus-visible){opacity:.39}
+.wm-flyer-art{height:36px;width:36px;display:grid;place-items:center;pointer-events:none;filter:drop-shadow(0 2px 2px #3d301e38)}
 .winter-magic-figure{display:block;position:relative;width:54px;height:54px;transform-origin:50% 25%;animation:wm-sway 4.8s ease-in-out infinite}
 .winter-magic-figure i{display:block;position:absolute;box-sizing:border-box}
-.winter-magic .wm-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
-.winter-magic .wm-particle{position:absolute;left:var(--x);top:var(--y);font:var(--size)/1 Georgia,serif;color:var(--tone,#a58040);animation:wm-burst 1.35s var(--delay) ease-out both}
-.winter-magic .wm-flake{position:absolute;top:-12px;left:var(--x);font-size:var(--size);color:#a9946c;opacity:0;animation:wm-snow 5.8s var(--delay) linear infinite}
-.winter-magic .wm-flake:nth-child(2n){color:#fffdf5;text-shadow:0 0 2px #b8a481}
-.winter-magic[data-charm=snow] .winter-magic-figure{display:grid;place-items:center;font:48px/1 Georgia,serif;color:#fefdf6;text-shadow:0 1px 1px #628877,0 0 3px #4a7463,1px 0 #4a7463,-1px 0 #4a7463;animation:wm-twinkle 3.4s ease-in-out infinite}
-.winter-magic[data-charm=snow] .winter-magic-figure::before{content:'❄'}
+.wm-flyer-art .winter-magic-figure{scale:.67;top:-9px;left:-9px}
+.wm-flyer[data-charm=snow] .wm-flyer-art .winter-magic-figure{scale:.60}
+.wm-particle{position:absolute;left:var(--x);top:var(--y);font:var(--size)/1 Georgia,serif;color:var(--tone,#a58040);text-shadow:0 1px 1px #fff9ee;animation:wm-flight-burst 1.7s var(--delay) ease-out both}
+.wm-particle.wm-shower{top:-24px;animation:wm-shower 2.5s var(--delay) ease-in both}
+.wm-screen-reader{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.wm-pause-toggle{background:none;border:0;color:#79613c;text-decoration:underline;text-underline-offset:3px;font-size:12px;padding:8px 0;text-align:left;cursor:pointer}
+@keyframes wm-journey{
+ 0%,100%{transform:translate3d(calc(var(--wm-w)*var(--x0)),calc(var(--wm-h)*var(--y0)),0)}
+ 25%{transform:translate3d(calc(var(--wm-w)*var(--x1)),calc(var(--wm-h)*var(--y1)),0)}
+ 50%{transform:translate3d(calc(var(--wm-w)*var(--x2)),calc(var(--wm-h)*var(--y2)),0)}
+ 75%{transform:translate3d(calc(var(--wm-w)*var(--x3)),calc(var(--wm-h)*var(--y3)),0)}
+}
+@keyframes wm-drift-fall{
+ 0%{transform:translate3d(calc(var(--wm-w)*var(--x0)),-44px,0);opacity:0}
+ 12%{opacity:.85}
+ 45%{transform:translate3d(calc(var(--wm-w)*var(--x1)),calc(var(--wm-h)*.46),0)}
+ 88%{opacity:.85}
+ 100%{transform:translate3d(calc(var(--wm-w)*var(--x2)),calc(var(--wm-h) + 44px),0);opacity:0}
+}
+@keyframes wm-fall{0%{transform:translate3d(0,-12px,0);opacity:0}12%,86%{opacity:var(--alpha,.55)}100%{transform:translate3d(var(--drift),calc(100vh + 48px),0);opacity:0}}
+@keyframes wm-flight-burst{0%{opacity:0;transform:translate3d(0,0,0) scale(.5)}17%{opacity:.9}100%{opacity:0;transform:translate3d(var(--dx),var(--dy),0) rotate(var(--rot)) scale(1.15)}}
+@keyframes wm-shower{0%{opacity:0;transform:translate3d(0,-10px,0) rotate(0)}15%,80%{opacity:.86}100%{opacity:0;transform:translate3d(var(--dx),calc(100vh + 44px),0) rotate(var(--rot))}}
+.wm-flyer[data-charm=snow] .winter-magic-figure{display:grid;place-items:center;font:48px/1 Georgia,serif;color:#fefdf6;text-shadow:0 1px 1px #628877,0 0 3px #4a7463,1px 0 #4a7463,-1px 0 #4a7463;animation:wm-twinkle 3.4s ease-in-out infinite}
+.wm-flyer[data-charm=snow] .winter-magic-figure::before{content:'❄\FE0E'}
 /* Gingerbread: baked edges and icing. */
-.winter-magic[data-charm=cookie] .winter-magic-figure{width:49px;height:54px}
+.wm-flyer[data-charm=cookie] .winter-magic-figure{width:49px;height:54px}
 .wm-cookie-head,.wm-cookie-body,.wm-cookie-arm,.wm-cookie-leg{background:#b97442;border:1px solid #8a492e;box-shadow:inset 2px 2px 3px #e0a66a;border-radius:9px}
 .wm-cookie-head{width:22px;height:22px;left:14px;top:0;z-index:2;border-radius:50%}
 .wm-cookie-head::before{content:'';position:absolute;left:5px;top:7px;width:3px;height:3px;border-radius:50%;background:#fff8e6;box-shadow:8px 0 #fff8e6}
@@ -64,15 +89,30 @@
 /* Gold guiding star. */
 .wm-star-shape{left:4px;top:4px;width:46px;height:46px;background:linear-gradient(120deg,#f7e7af,#d4ab53 49%,#a78037);clip-path:polygon(50% 0,61% 34%,98% 35%,69% 57%,80% 94%,50% 72%,20% 94%,31% 57%,2% 35%,39% 34%)}
 .wm-star-shape::after{content:'';position:absolute;left:50%;top:7px;height:30px;width:1px;background:#fff6ce;transform:rotate(25deg)}
-.winter-magic.is-active .winter-magic-spark{animation:wm-spark .9s ease-out}
-.winter-magic.is-active[data-charm=snow] .winter-magic-figure{animation:wm-spin .9s ease-out}
-.winter-magic.is-active[data-charm=cookie] .winter-magic-figure{animation:wm-cookie-dance .85s ease-in-out}
-.winter-magic.is-active[data-charm=mistletoe] .winter-magic-figure{animation:wm-wiggle .95s ease-in-out}
-.winter-magic.is-active[data-charm=gift] .wm-gift-lid,.winter-magic.is-active[data-charm=gift] .wm-gift-bow{animation:wm-open 1.25s ease-in-out both}
-.winter-magic.is-active[data-charm=bell] .winter-magic-figure{animation:wm-ring 1s ease-in-out}
-.winter-magic.is-active[data-charm=candle] .wm-candle-flame{animation:wm-light 1s ease-out}
-.winter-magic.is-active[data-charm=ornament] .winter-magic-figure{animation:wm-wiggle .95s ease-in-out}
-.winter-magic.is-active[data-charm=star] .winter-magic-figure{animation:wm-star-pop 1s ease-out}
+
+/* Candy cane with icing stripes. */
+.wm-cane-hook{width:32px;height:35px;left:11px;top:2px;border:10px solid #a84945;border-bottom:0;border-radius:20px 20px 0 0;background:transparent;transform:rotate(-18deg);clip-path:polygon(0 0,100% 0,100% 57%,67% 57%,67% 100%,0 100%)}
+.wm-cane-hook:after{content:'';position:absolute;left:-10px;top:-10px;width:32px;height:35px;border-radius:20px 20px 0 0;background:repeating-linear-gradient(40deg,transparent 0 7px,#fff4d9 7px 11px,transparent 11px 17px);clip-path:polygon(0 0,100% 0,100% 100%,70% 100%,70% 28%,30% 28%,30% 100%,0 100%)}
+.wm-cane-stem{left:13px;top:22px;width:10px;height:29px;background:repeating-linear-gradient(-37deg,#a84945 0 7px,#fff4d9 7px 11px);border-radius:0 0 6px 6px;transform:rotate(-18deg);border:1px solid #93463c}
+.wm-tree-trunk{left:23px;top:41px;width:8px;height:11px;background:#a17144;border-radius:1px}
+.wm-tree-tier{width:40px;height:30px;left:7px;top:17px;background:linear-gradient(100deg,#729269,#214f3c);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.wm-tree-tier.t2{top:8px;left:12px;width:30px;height:27px;background:linear-gradient(100deg,#8aa47a,#315f44)}
+.wm-tree-tier.t3{top:3px;left:17px;width:20px;height:23px}
+.wm-tree-lights{left:25px;top:20px;width:4px;height:4px;border-radius:50%;background:#f7d994;box-shadow:-8px 10px #b86657,8px 10px #e5c687,-11px 20px #e4bc70,11px 20px #ad524a,0 16px #fef1ad}
+.wm-tree-star{left:22px;top:0;width:10px;height:10px;background:#d5ae5b;clip-path:polygon(50% 0,62% 36%,100% 36%,69% 60%,80% 100%,50% 75%,20% 100%,31% 60%,0 36%,38% 36%)}
+.wm-stocking-top{left:20px;top:5px;width:25px;height:11px;background:#fff4d8;border:1px solid #b7a174;border-radius:4px;transform:rotate(9deg);z-index:2}
+.wm-stocking-body{left:18px;top:13px;width:23px;height:32px;background:linear-gradient(110deg,#b76454,#82343e);border:1px solid #713039;border-radius:0 0 10px 8px;transform:rotate(9deg)}
+.wm-stocking-toe{left:6px;top:30px;width:30px;height:19px;background:linear-gradient(140deg,#c16c59,#8a3742);border:1px solid #713039;border-radius:15px 5px 10px 13px;transform:rotate(8deg)}
+.wm-flyer.is-active[data-charm=cane] .winter-magic-figure,.wm-flyer.is-active[data-charm=stocking] .winter-magic-figure{animation:wm-cookie-dance .85s ease-in-out}
+.wm-flyer.is-active[data-charm=tree] .winter-magic-figure{animation:wm-star-pop 1s ease-out}
+.wm-flyer.is-active[data-charm=snow] .winter-magic-figure{animation:wm-spin .9s ease-out}
+.wm-flyer.is-active[data-charm=cookie] .winter-magic-figure{animation:wm-cookie-dance .85s ease-in-out}
+.wm-flyer.is-active[data-charm=mistletoe] .winter-magic-figure{animation:wm-wiggle .95s ease-in-out}
+.wm-flyer.is-active[data-charm=gift] .wm-gift-lid,.wm-flyer.is-active[data-charm=gift] .wm-gift-bow{animation:wm-open 1.25s ease-in-out both}
+.wm-flyer.is-active[data-charm=bell] .winter-magic-figure{animation:wm-ring 1s ease-in-out}
+.wm-flyer.is-active[data-charm=candle] .wm-candle-flame{animation:wm-light 1s ease-out}
+.wm-flyer.is-active[data-charm=ornament] .winter-magic-figure{animation:wm-wiggle .95s ease-in-out}
+.wm-flyer.is-active[data-charm=star] .winter-magic-figure{animation:wm-star-pop 1s ease-out}
 @keyframes wm-sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 @keyframes wm-twinkle{0%,100%{transform:scale(.94) rotate(-7deg)}50%{transform:scale(1.04) rotate(7deg)}}
 @keyframes wm-flame{to{transform:rotate(10deg) scale(.84,1.08)}}
@@ -86,6 +126,8 @@
 @keyframes wm-open{0%,100%{transform:translate(0,0) rotate(0)}35%,65%{transform:translate(9px,-10px) rotate(21deg)}}
 @keyframes wm-light{0%,100%{transform:scale(1) rotate(-12deg)}45%{transform:scale(1.3,1.7) rotate(8deg);box-shadow:0 0 20px #deaf5e}}
 @keyframes wm-star-pop{0%,100%{transform:scale(1) rotate(0)}45%{transform:scale(1.2) rotate(18deg)}}
-body.motion-paused .winter-magic *{animation-play-state:paused!important}
-@media(prefers-reduced-motion:reduce){.winter-magic *,.winter-magic *::before,.winter-magic *::after{animation:none!important}.winter-magic .wm-particles{display:none}}
-@media(max-width:350px){.winter-magic-button{gap:8px;padding-right:8px}.winter-magic-art{flex-basis:54px;width:54px}.winter-magic-title{font-size:15px}.winter-magic-spark{flex-basis:16px;font-size:16px}}
+
+body.motion-paused .wm-scene *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.wm-scene *,.wm-scene *::before,.wm-scene *::after{animation:none!important}.wm-ambient,.wm-bursts{display:none!important}.wm-flyer.is-active .wm-flyer-art{filter:drop-shadow(0 0 4px #bc934e)}}
+.wm-flyer-art{position:relative}
+.wm-flyer-art .winter-magic-figure{position:absolute;top:50%;left:50%;margin:-27px 0 0 -27px;transform-origin:50% 50%}
