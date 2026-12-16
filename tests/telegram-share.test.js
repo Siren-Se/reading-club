@@ -1,0 +1,28 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const code=fs.readFileSync(__dirname+'/../assets/js/app-pages.js','utf8');
+const start=code.indexOf(' function discussionPayload(');
+const end=code.indexOf(' function discussionActions(',start);
+assert.ok(start>=0&&end>start,'Sharing helpers must exist');
+const ctx=vm.createContext({});
+vm.runInContext(code.slice(start,end),ctx);
+const link='https://siren-se.github.io/reading-club/winter/community.html?stage=1';
+const heading='Етап 01 · Привіт, незнайомцю! · Пролог + розділи 1–2';
+const qs=['Чому Моллі втручається в ситуацію з Гейлі?','Чи змінюються довіра, любов & надія?','Який момент найважливіший: 100% + #1?'];
+const expected='📖 Reading Club · «Святковий роман»\n'+heading+'\n\n1. '+qs[0]+'\n\n2. '+qs[1]+'\n\n3. '+qs[2];
+const text=ctx.discussionPayload(heading,qs);
+assert.equal(text,expected);
+const href=ctx.telegramShareURL(link,text);
+assert.equal(href.split('?')[0],'https://t.me/share/url');
+assert.ok(!href.includes('+'),'Spaces must not be form-encoded as +');
+assert.ok(href.includes('%20')&&href.includes('%0A%0A')&&href.includes('%2B'));
+const url=new URL(href);
+assert.equal(url.searchParams.get('url'),link);
+assert.equal(url.searchParams.get('text'),expected);
+// Simulate clients using decodeURIComponent without translating "+" into spaces.
+const raw=href.split('&text=')[1];
+assert.equal(decodeURIComponent(raw),expected);
+assert.ok(code.includes('telegram.href=telegramShareURL(communityURL(selection),payload)'));
+assert.ok(code.includes('navigator.clipboard.writeText(payload)'));
+console.log('PASS: Unicode, spaces, literal plus, punctuation, blank lines, sharing link and clipboard.');

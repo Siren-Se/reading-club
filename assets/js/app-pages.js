@@ -490,11 +490,14 @@
  // Shared reading: only completed stages, minimal material projection and existing protected RPC.
  function communityURL(selection){const url=new URL(seasonURL('terminal-community'));if(selection==='final'||Number.isInteger(selection))url.searchParams.set('stage',String(selection));return url.href;}
  function resetCommunity(){++communityRevision;const root=real('community-content');if(root)root.replaceChildren();const selector=real('community-stage');if(selector){selector.replaceChildren();selector.disabled=true;}$('community-progress').textContent='';}
+ // Telegram's iOS handoff may read form-encoded "+" literally: encode query values as URI components.
+ function discussionPayload(heading,questions){return ['📖 Reading Club · «Святковий роман»',heading,'',questions.map((q,i)=>(i+1)+'. '+q).join('\n\n')].join('\n');}
+ function telegramShareURL(url,text){return 'https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(text);}
  function discussionActions(parent,heading,questions,selection,active){
- const payload=['📖 Reading Club · «Святковий роман»',heading,'',...questions.map((q,i)=>(i+1)+'. '+q)].join('\n');
+ const payload=discussionPayload(heading,questions);
  const box=el('div',undefined,'community-actions'),copy=el('button','Скопіювати запитання','secondary-next'),status=el('p','','fine community-copy-status');copy.type='button';status.setAttribute('role','status');
  copy.addEventListener('click',async()=>{if(!active())return;try{await navigator.clipboard.writeText(payload);if(active()){status.textContent='Запитання скопійовано.';const old=box.querySelector('textarea');if(old)old.remove();}}catch{if(!active())return;let area=box.querySelector('textarea');if(!area){area=el('textarea');area.readOnly=true;area.rows=5;area.setAttribute('aria-label','Запитання для ручного копіювання');box.append(area);}area.value=payload;area.focus();area.select();status.textContent='Виділи й скопіюй текст вручну.';}});
- const telegram=el('a','Поділитися в Telegram ↗','primary link-button'),url=new URL('https://t.me/share/url');url.searchParams.set('url',communityURL(selection));url.searchParams.set('text',payload);telegram.href=url.href;telegram.target='_blank';telegram.rel='noopener noreferrer';
+ const telegram=el('a','Поділитися в Telegram ↗','primary link-button');telegram.href=telegramShareURL(communityURL(selection),payload);telegram.target='_blank';telegram.rel='noopener noreferrer';
  box.append(copy,telegram,status);parent.append(box,el('p','Обери відповідну гілку в Telegram, щоб не розкрити сюжет іншим читачам. Особисті записи не додаються.','fine'));
  }
  async function renderSharedPoll(root,s,opts,active){
