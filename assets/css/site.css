@@ -237,3 +237,14 @@ body[data-season-page] .stage:focus-visible,body[data-season-page] .stage:hover{
 .chronology-body p{font-size:13px;line-height:1.45;margin:0}
 #archive-extras:not(:empty){border-top:1px solid #d7be92;margin-top:18px;padding-top:10px}
 @media(max-width:360px){.flight-chronology>summary{font-size:14px;padding-inline:10px;gap:7px}.chronology-entry{gap:8px}.chronology-body strong{font-size:16px}}
+
+/* v24 — capsule after boarding, Spotify links for the reading playlist */
+.ticket-next,.capsule-next{display:flex;align-items:center;flex-wrap:wrap;gap:11px;margin-top:14px}
+.ticket-next .primary,.capsule-next .primary{min-height:44px;text-align:center;text-decoration:none}
+.secondary-next{display:inline-flex;align-items:center;justify-content:center;padding:9px 12px;min-height:44px;border-radius:8px;border:1px solid #cbb58d;background:transparent;text-decoration:none;color:#193c30;font-size:13px;font-weight:650;line-height:1.35}
+.secondary-next:hover{background:#f2e7d3}
+.music-actions{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:90px}
+.music-track .spotify-link{display:flex;justify-content:center;align-items:center;padding:8px 12px;min-height:40px;border-radius:8px;background:#193c30;color:#fff8e9;border:1px solid #193c30;text-decoration:none;font-size:13px;font-weight:700}
+.music-track .spotify-link:hover{background:#355c47}.music-track .music-alt{padding:5px;text-align:center;font-size:11px;min-height:32px;display:flex;justify-content:center;align-items:center}
+@media(max-width:650px){.ticket-next,.capsule-next{align-items:stretch;flex-direction:column}.ticket-next .primary,.capsule-next .primary,.secondary-next{width:100%}}
+@media(max-width:520px){.music-track{grid-template-columns:36px minmax(0,1fr);gap:9px}.music-disc{width:35px;height:35px}.music-actions{grid-column:2;flex-direction:row;align-items:center;flex-wrap:wrap;gap:9px}.music-track .music-actions>a{grid-column:auto}.music-track .spotify-link{min-height:44px;padding:8px 15px}.music-track .music-alt{min-height:44px;padding:7px 6px}}
