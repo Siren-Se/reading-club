@@ -53,7 +53,7 @@
  const menu=real('season-menu');if(menu){document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;menu.querySelector('summary')?.focus();}});document.addEventListener('pointerdown',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false;});}
 
  for(const button of document.querySelectorAll('[data-terminal]'))button.addEventListener('click',()=>navigateTerminal(button.dataset.terminal));
- function renderTicket(){const issued=joined&&!!profile;show('boarding',true);$('boarding').dataset.issued=String(issued);$('passenger').textContent=issued?profile.display_name:'Майбутній читач';$('ticket-state').textContent=issued?'КВИТОК ВИДАНО':'ЗРАЗОК · НЕ ВИДАНО';$('ticket-caption').textContent=issued?'Твій єдиний квиток на цей сезон. Він зберігається разом із профілем.':'Зразок. Персональний квиток буде видано один раз після відкриття сезону та приєднання.';show('board-preview',!issued);show('ticket-continue',issued);show('ticket-route',issued);}
+ function renderTicket(){const issued=joined&&!!profile;show('boarding',true);$('boarding').dataset.issued=String(issued);$('passenger').textContent=issued?profile.display_name:'Майбутній читач';$('ticket-state').textContent=issued?'КВИТОК ВИДАНО':'ЗРАЗОК · НЕ ВИДАНО';$('ticket-caption').textContent=issued?'Твій єдиний квиток на цей сезон. Він зберігається разом із профілем.':'Зразок. Персональний квиток буде видано один раз після відкриття сезону та приєднання.';show('board-preview',!issued);show('ticket-continue',issued);}
 
  $('replay-intro').addEventListener('click',()=>intro(true));
  document.addEventListener('visibilitychange',()=>document.body.classList.toggle('motion-paused',document.hidden));
@@ -154,7 +154,7 @@
  function personalFeedback(id,message,bad=false){$(id).textContent=message;$(id).classList.toggle('error',bad);}
  function resetPersonal(){++personalRevision;++journalRevision;personalJournal=[];personalReview=null;personalCapsule=null;capsuleSealed=false;capsuleStatusReady=false;personalReady=false;journalReady=false;renderCapsule();renderEmotions();renderReview();renderAlbum();}
  function renderCapsule(){if(!real('capsule-content'))return;
- const next=real('capsule-continue');if(next){const ready=capsuleSealed||finalReached();next.hidden=!joined;next.className=ready?'primary link-button':'secondary-next';next.textContent=ready?'До маршруту читання →':'Пропустити й перейти до маршруту →';}
+ const next=real('capsule-continue');if(next){const ready=capsuleSealed||finalReached();next.hidden=!joined;next.className=ready?'primary link-button':'secondary-next';next.textContent='До маршруту читання →';}
  const root=$('capsule-content');const draft=joined&&!finalReached()&&!capsuleSealed&&capsuleStatusReady?root.querySelector('form'):null;if(draft)return;root.replaceChildren();personalFeedback('capsule-feedback','');
  if(!joined){root.append(el('p','Спочатку отримай квиток до клубу.','fine'));return;}
  if(finalReached()){
@@ -232,7 +232,7 @@
  joined=!!m;show('join',!joined);renderTicket();show('route',joined);
  if(!joined){if(isWinter){if(page!=='ticket')location.replace(seasonURL('terminal-ticket'));else revealSeason();}return;}
  if(!isWinter)return;
- if(page==='ticket'){revealSeason();return;}
+ if(page==='ticket'){$('season-status').textContent=(s.published?'':'Приватний тестовий доступ активовано. ')+'Квиток видано. Наступна зупинка — капсула часу.';revealSeason();return;}
  $('passenger').textContent=profile.display_name;
  const [a,b]=await Promise.all([db.from('stages').select('stage_no,title,reading_range,is_final').eq('season_id',season).order('stage_no'),db.from('stage_progress').select('stage_no').eq('user_id',user.id).eq('season_id',season)]);
  if(token!==epoch)return;stages=check(a);done=new Set(check(b).map(x=>x.stage_no));renderStages();revealSeason();if(['map','memories','characters','book','album'].includes(page))await loadJourney();if(token!==epoch)return;if(['emotions','capsule','album'].includes(page))await loadPersonal();if(token!==epoch)return;if(page==='stage'){const s=stages.find(x=>x.stage_no===stageNumber);if(s)await openStage(s);else location.replace(seasonURL('terminal-board'));}

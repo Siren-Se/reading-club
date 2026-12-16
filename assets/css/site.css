@@ -248,3 +248,6 @@ body[data-season-page] .stage:focus-visible,body[data-season-page] .stage:hover{
 .music-track .spotify-link:hover{background:#355c47}.music-track .music-alt{padding:5px;text-align:center;font-size:11px;min-height:32px;display:flex;justify-content:center;align-items:center}
 @media(max-width:650px){.ticket-next,.capsule-next{align-items:stretch;flex-direction:column}.ticket-next .primary,.capsule-next .primary,.secondary-next{width:100%}}
 @media(max-width:520px){.music-track{grid-template-columns:36px minmax(0,1fr);gap:9px}.music-disc{width:35px;height:35px}.music-actions{grid-column:2;flex-direction:row;align-items:center;flex-wrap:wrap;gap:9px}.music-track .music-actions>a{grid-column:auto}.music-track .spotify-link{min-height:44px;padding:8px 15px}.music-track .music-alt{min-height:44px;padding:7px 6px}}
+
+/* v25: a single next step on both boarding and capsule screens */
+.ticket-next .primary,.capsule-next>a{width:100%;min-height:48px;justify-content:center;text-align:center}
