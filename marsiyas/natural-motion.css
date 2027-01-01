@@ -1,0 +1,55 @@
+/* Season 002. Real painted pose atlases plus independent movement of wings.
+   Keep the original image as a static fallback and retain scene geometry. */
+.scene[data-live-scene],.island-map{container-type:inline-size}
+html .scene[data-live-scene] .hotpoint.actor .sprite-art,
+html .scene[data-live-scene] .hotpoint.actor.reacting .sprite-art,
+html .scene[data-live-scene] .hotpoint.actor.move-breathe,
+html .actor-dialog img{animation:none!important}
+.natural-motion-art{position:relative;display:block;width:100%;height:auto;pointer-events:none;isolation:isolate}
+.natural-original{display:block;width:100%;height:auto;object-fit:contain;animation:none!important;transform:none!important}
+.natural-map-art{height:100%;display:grid;place-items:center}
+.natural-map-art .natural-original{width:100%;height:100%;object-fit:contain}
+.natural-gull[style*="aspect-ratio"] .natural-original{height:100%}
+.natural-motion-art>i{position:absolute;inset:0;display:block;opacity:0;background-repeat:no-repeat;background-position:0 50%;pointer-events:none}
+.natural-motion-art.motion-ready>.natural-original{opacity:0}
+.natural-motion-art.motion-ready>i{opacity:1}
+.pose-sheet{background-size:300% 100%;animation:pose-three 13s steps(1,end) infinite}
+.pose-sheet[data-frames="4"]{animation-name:pose-four}
+.pose-sheet[data-frames="5"]{animation-name:pose-five}
+.pose-sheet[data-frames="7"]{animation-name:pose-seven}
+@keyframes pose-three{0%,100%{background-position-x:0}22%{background-position-x:var(--frame-1)}40%{background-position-x:0}67%{background-position-x:var(--frame-2)}81%{background-position-x:0}}
+@keyframes pose-four{0%,100%{background-position-x:0}18%{background-position-x:var(--frame-1)}34%{background-position-x:var(--frame-2)}52%{background-position-x:0}71%{background-position-x:var(--frame-3)}85%{background-position-x:0}}
+@keyframes pose-five{0%,100%{background-position-x:0}16%{background-position-x:var(--frame-1)}31%{background-position-x:var(--frame-2)}45%{background-position-x:0}65%{background-position-x:var(--frame-3)}79%{background-position-x:var(--frame-4)}91%{background-position-x:0}}
+@keyframes pose-seven{0%,100%{background-position-x:0}12%{background-position-x:var(--frame-1)}24%{background-position-x:var(--frame-2)}36%{background-position-x:var(--frame-3)}49%{background-position-x:0}62%{background-position-x:var(--frame-4)}74%{background-position-x:var(--frame-5)}86%{background-position-x:var(--frame-6)}94%{background-position-x:0}}
+.actor-expression{width:min(220px,100%);aspect-ratio:1;margin:8px auto 18px;background:radial-gradient(ellipse,#f6e6b9,#e5efe2 70%);border-radius:18px;overflow:hidden}
+.expression-sheet{display:block;width:100%;height:100%;background-repeat:no-repeat;background-size:300% 100%;background-position:0 50%;animation:expression-change 8s steps(1,end) infinite}
+@keyframes expression-change{0%,100%{background-position-x:0}32%{background-position-x:50%}64%{background-position-x:100%}}
+/* A seagull advances across the sky in one direction; the wing cycle stays independent of translation. */
+html:not(.no-motion) .natural-gull{animation:gull-crossing 15s linear infinite!important;animation-delay:var(--flight-delay,0s)!important}
+.gull-sheet{animation:gull-wingbeat 1.1s steps(1,end) infinite}
+@keyframes gull-wingbeat{0%,100%{background-position-x:0}12%{background-position-x:20%}24%{background-position-x:40%}48%{background-position-x:60%}60%{background-position-x:80%}76%{background-position-x:100%}}
+@keyframes gull-crossing{0%{transform:translate(var(--fly-start),3cqw);opacity:0}9%{opacity:1}28%{transform:translate(calc(var(--fly-start)*.44 + var(--fly-end)*.56),-3cqw)}68%{transform:translate(calc(var(--fly-start)*.19 + var(--fly-end)*.81),1cqw)}91%{opacity:1}100%{transform:translate(var(--fly-end),-2cqw);opacity:0}}
+/* Each wing hinges at the butterfly’s thorax; the central body remains intact. */
+.natural-butterfly{perspective:220px}
+.natural-butterfly>i{background-size:100% 100%;background-position:center}
+.butterfly-left{clip-path:inset(0 50% 0 0);transform-origin:50% 50%;animation:wing-left .32s ease-in-out infinite alternate}
+.butterfly-right{clip-path:inset(0 0 0 50%);transform-origin:50% 50%;animation:wing-right .32s ease-in-out infinite alternate}
+.butterfly-body{clip-path:inset(0 47% 0 47%);z-index:1}
+@keyframes wing-left{from{transform:rotateY(5deg)}to{transform:rotateY(-77deg)}}
+@keyframes wing-right{from{transform:rotateY(-5deg)}to{transform:rotateY(77deg)}}
+html:not(.no-motion) .natural-butterfly{animation:butterfly-arc 11.7s ease-in-out infinite!important;animation-delay:var(--flight-delay,0s)!important}
+@keyframes butterfly-arc{0%,100%{transform:translate(0,0) rotate(-8deg)}17%{transform:translate(calc(var(--flutter-travel)*.3),-10cqw) rotate(9deg)}33%{transform:translate(calc(var(--flutter-travel)*.63),-6cqw) rotate(-13deg)}51%{transform:translate(var(--flutter-travel),-14cqw) rotate(14deg)}68%{transform:translate(calc(var(--flutter-travel)*.7),-3cqw) rotate(-9deg)}84%{transform:translate(calc(var(--flutter-travel)*.27),4cqw) rotate(10deg)}}
+/* Painted leaves, not colored geometry. Wind rotates the leaf through its own plane. */
+html:not(.no-motion) .scene :is(.city-leaf,.island-leaf,.forest-swirl-leaf,.fx-leaf,.office-leaf){
+ background:var(--leaf-art,transparent) center/contain no-repeat!important;
+ box-shadow:none!important;border:0!important;border-radius:0!important;
+ height:auto!important;aspect-ratio:1;min-width:7px;opacity:.82;
+ animation:leaf-wind var(--dur,8.6s) linear infinite!important;
+ animation-delay:var(--delay,0s)!important;
+}
+html:not(.no-motion) .scene .forest-swirl-leaf{width:3.2%!important}
+@keyframes leaf-wind{0%{transform:translate(-4cqw,-9cqw) rotate(-25deg) scaleX(.9);opacity:0}12%{opacity:.8}30%{transform:translate(3cqw,-2cqw) rotate(90deg) scaleX(.42)}55%{transform:translate(10cqw,7cqw) rotate(185deg) scaleX(1)}76%{transform:translate(7cqw,14cqw) rotate(255deg) scaleX(.3)}88%{opacity:.75}100%{transform:translate(16cqw,21cqw) rotate(340deg) scaleX(.9);opacity:0}}
+/* One switch halts every new layer, even outside the scene (dialog and map). */
+html.no-motion :is(.natural-motion-art,.natural-motion-art>i,.expression-sheet){animation:none!important;transform:none!important}
+html.no-motion .natural-motion-art>i,.no-motion .expression-sheet{background-position-x:0}
+@media(prefers-reduced-motion:reduce){html:not(.no-motion) :is(.natural-motion-art,.natural-motion-art>i,.expression-sheet){animation:none!important}}
