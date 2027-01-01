@@ -6,7 +6,9 @@
 <link rel="stylesheet" href="../assets/css/site.css?v=33">
 <link rel="stylesheet" href="../assets/css/winter-magic.css?v=2">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-<script defer src="../assets/js/app-pages.js?v=35"></script>
+<link rel="stylesheet" href="../assets/css/club-community.css?v=1">
+<script defer src="../assets/js/club-community.js?v=1"></script>
+<script defer src="../assets/js/app-pages.js?v=36"></script>
 <script defer src="../assets/js/winter-magic.js?v=2"></script>
 </head><body data-season-page="community">
 <div id="splash" class="splash" role="dialog" aria-modal="true" aria-label="Вітальна заставка" hidden>
@@ -19,11 +21,13 @@
 <p id="season-loading" role="status" aria-live="polite">Завантажуємо твій сезон…</p><div id="view-christmas-flight" class="view winter-view" hidden><a class="back" href="../#seasons">← Усі сезони</a>
 <details id="season-menu" class="season-menu"><summary><span class="season-menu-heading"><small>XMAS 001 · МЕНЮ СЕЗОНУ</small><strong id="season-menu-current">Спільні читання</strong></span><span class="season-menu-toggle" aria-hidden="true">☰</span></summary><nav class="terminal-menu" aria-label="Меню зимового сезону"><a class="season-link" href="./ticket.html"><span aria-hidden="true">▱</span>Квиток</a><a class="season-link" href="./capsule.html"><span aria-hidden="true">⌛</span>Капсула</a><a class="season-link" href="./route.html"><span aria-hidden="true">✈</span>Маршрут</a><a class="season-link" href="./community.html" aria-current="page"><span aria-hidden="true">💬</span>Спільні читання</a><a class="season-link" href="./discover.html"><span aria-hidden="true">✦</span>Відкриття</a><a class="season-link" href="./book.html"><span aria-hidden="true">▤</span>Архів книжки</a><a class="season-link" href="./map.html"><span aria-hidden="true">◎</span>Карта</a><a class="season-link" href="./characters.html"><span aria-hidden="true">♧</span>Герої</a><a class="season-link" href="./memories.html"><span aria-hidden="true">▣</span>Спогади</a><a class="season-link" href="./emotions.html"><span aria-hidden="true">♡</span>Емоції</a><a class="season-link" href="./music.html"><span aria-hidden="true">♫</span>Музика</a><a class="season-link" href="./album.html"><span aria-hidden="true">▧</span>Альбом</a></nav></details>
 <div class="winter-magic" data-charm="bell" hidden></div>
-<section id="terminal-community" class="terminal-panel community-panel"><h2>Спільні читання</h2><p>Обговорюй прочитане й дізнавайся, як відповіли інші читачі. Запитання відкриваються після завершення відповідного етапу.</p><div class="community-select"><label for="community-stage">Обери завершений етап</label><select id="community-stage" disabled></select><p id="community-progress" class="fine" role="status"></p></div><div id="community-content"></div><nav class="community-footer" aria-label="Наступні дії"><a class="secondary-next" style="grid-column:1/-1" href="./route.html">← До маршруту читання</a></nav></section>
+<section id="terminal-community" class="terminal-panel community-panel"><h2>Спільні читання</h2><p>Обговорюй прочитане прямо тут, ділися враженнями й дізнавайся, як відповіли інші читачі. Запитання відкриваються після завершення відповідного етапу.</p><div class="community-select"><label for="community-stage">Обери завершений етап</label><select id="community-stage" disabled></select><p id="community-progress" class="fine" role="status"></p></div><div id="community-content"></div><nav class="community-footer" aria-label="Наступні дії"><a class="secondary-next" style="grid-column:1/-1" href="./route.html">← До маршруту читання</a></nav></section>
 </div>
 </main><footer id="site-footer"><span>Reading Club · 2026<br><small>Читай. Відчувай. Обговорюй.</small></span><button id="replay-intro" class="footer-replay" type="button">Переглянути заставку</button><a href="../privacy.html">Конфіденційність</a></footer>
 <nav id="club-nav" class="club-nav" aria-label="Меню клубу" hidden>
 <a href="../#home" data-nav="home"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg><span>Головна</span></a>
 <a href="../#seasons" data-nav="seasons"><svg viewBox="0 0 24 24"><path d="M3 4h5v16H3zM10 4h4v16h-4zM16 5l4-1 4 15-4 1z"/></svg><span>Сезони</span></a>
+<a href="../#community" data-nav="community"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 1-8 8H7l-4 3 1-6a8 8 0 1 1 16-5Z"/></svg><span>Спільнота</span></a>
 <a href="../#profile" data-nav="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg><span>Профіль</span></a>
 </nav></body></html>
+

@@ -5,8 +5,10 @@
 <title>Reading Club · Книжковий клуб</title>
 <link rel="stylesheet" href="./assets/css/site.css?v=33">
 <link rel="stylesheet" href="./assets/css/winter-magic.css?v=2">
+<link rel="stylesheet" href="./assets/css/club-community.css?v=1">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-<script defer src="./assets/js/app-pages.js?v=35"></script>
+<script defer src="./assets/js/club-community.js?v=1"></script>
+<script defer src="./assets/js/app-pages.js?v=36"></script>
 <script defer src="./assets/js/winter-magic.js?v=2"></script>
 </head><body>
 <div id="splash" class="splash" role="dialog" aria-modal="true" aria-label="Вітальна заставка" hidden>
@@ -21,9 +23,9 @@
 <div class="hero-copy"><span class="edition">READING CLUB / EST. 2026</span><div class="eyebrow">ЛІТЕРАТУРНИЙ ПРОСТІР · УКРАЇНСЬКОЮ</div>
 <h1>Історії, які ми<br>читаємо <em>разом.</em></h1>
 <div class="ornament" aria-hidden="true">✦</div>
-<p>Місце, де книжки стають подорожами, думки — розмовами, а незнайомі люди — однодумцями.</p>
+<p>Книжковий клуб із тематичними сезонами. Читай у своєму темпі, відкривай матеріали та обговорюй історії разом з іншими.</p>
 <button id="login" class="primary" disabled>Увійти через Telegram ↗</button>
-<div id="home-reading" class="home-reading" hidden></div><a id="enter-club" class="primary link-button" href="#seasons" hidden>До бібліотеки сезонів →</a><a id="home-seasons" class="secondary-next home-seasons" href="#seasons" hidden>Усі сезони</a>
+<a id="enter-club" class="primary link-button" href="#seasons" hidden>До сезонів клубу →</a>
 <p class="fine">Без паролів, перегонів та обов’язкових завдань.</p></div>
 <div id="library-scene" class="hero-art library-scene" aria-hidden="true">
 <div class="scene-frame"><div class="scene-room"><div class="scene-wall"></div><div class="scene-wall-trim"></div><div class="scene-shelves"><div><i style="--n:0;--bh:53px;--bw:13px;--bc:#314b3e"></i><i style="--n:1;--bh:70px;--bw:20px;--bc:#79533f"></i><i style="--n:2;--bh:87px;--bw:16px;--bc:#82464a"></i><i style="--n:3;--bh:69px;--bw:23px;--bc:#b19a6b"></i><i style="--n:4;--bh:86px;--bw:19px;--bc:#244438"></i><i style="--n:5;--bh:68px;--bw:15px;--bc:#314b3e"></i><i style="--n:6;--bh:85px;--bw:22px;--bc:#79533f"></i><i style="--n:7;--bh:67px;--bw:18px;--bc:#82464a"></i><i style="--n:8;--bh:84px;--bw:14px;--bc:#b19a6b"></i><i style="--n:9;--bh:66px;--bw:21px;--bc:#244438"></i><i style="--n:10;--bh:83px;--bw:17px;--bc:#314b3e"></i></div><div><i style="--n:0;--bh:53px;--bw:13px;--bc:#314b3e"></i><i style="--n:1;--bh:70px;--bw:20px;--bc:#79533f"></i><i style="--n:2;--bh:87px;--bw:16px;--bc:#82464a"></i><i style="--n:3;--bh:69px;--bw:23px;--bc:#b19a6b"></i><i style="--n:4;--bh:86px;--bw:19px;--bc:#244438"></i><i style="--n:5;--bh:68px;--bw:15px;--bc:#314b3e"></i><i style="--n:6;--bh:85px;--bw:22px;--bc:#79533f"></i><i style="--n:7;--bh:67px;--bw:18px;--bc:#82464a"></i><i style="--n:8;--bh:84px;--bw:14px;--bc:#b19a6b"></i><i style="--n:9;--bh:66px;--bw:21px;--bc:#244438"></i><i style="--n:10;--bh:83px;--bw:17px;--bc:#314b3e"></i></div></div>
@@ -32,10 +34,24 @@
 <div class="scene-stack"><i></i><i></i><i></i></div><div class="scene-reading-book"><div class="page page-left"><span>✧</span><i></i><i></i><i></i></div><div class="page page-right"><i></i><i></i><i></i><span>✦</span></div></div>
 <div class="scene-cup"><div class="steam"><i></i><i></i><i></i></div><div class="cup-top"></div><div class="cup-body">✦</div><div class="cup-handle"></div><div class="saucer"></div></div>
 <div class="scene-vignette"></div><div class="scene-dust"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i></div></div></div><span class="scene-caption">EX LIBRIS · READING CLUB</span></div></section>
+<section class="club-home-current" aria-labelledby="next-season-title"><span aria-hidden="true" class="club-card-icon">📖</span><div><span class="club-status">Сезон 002 · готується</span><h2 id="next-season-title">Нова книжкова подорож</h2><p>Книжку обрано. Незабаром тут з’явиться новий сезон — з власним світом, маршрутом і матеріалами.</p></div></section>
+<div id="home-reading" class="home-reading panel" hidden></div>
+<div class="club-home-grid" aria-label="Розділи клубу">
+<a class="club-home-card" href="#seasons"><span class="club-card-icon" aria-hidden="true">📚</span><h2>Сезони</h2><p>Бібліотека спільних читань: поточна історія та сезони, які вже можна прочитати.</p><strong>Переглянути сезони →</strong></a>
+<a class="club-home-card" href="#community"><span class="club-card-icon" aria-hidden="true">💬</span><h2>Спільнота</h2><p>Обговорюй книжки, ділися рекомендаціями та голосуй за майбутні читання.</p><strong>До розмови →</strong></a>
+</div>
 </div>
 <div id="view-seasons" class="view" hidden><section class="section-heading"><div class="eyebrow">ТВОЯ КНИЖКОВА БІБЛІОТЕКА</div><h1>Сезони клубу</h1><p>Обирай історію, яку хочеш прожити разом з нами.</p><p id="reader-welcome" class="reader-welcome"></p></section>
-<article class="library-card"><div class="winter-art shelf-art"><a id="season-book" class="shelf-book" href="./winter/ticket.html" aria-label="Відкрити сезон Рейс до Різдва"><div class="shelf-pages"></div><div class="shelf-cover"><span class="cover-corner corner-tl"></span><span class="cover-corner corner-tr"></span><span class="cover-corner corner-bl"></span><span class="cover-corner corner-br"></span><span class="shelf-kicker">СЕЗОН 001</span><span class="shelf-flourish">✦</span><strong>Рейс до<br>Різдва</strong><span class="shelf-flight">ORD · ✈ · DUB</span><span class="shelf-author">Кетрін Волш</span></div></a><div class="shelf-base"></div><span class="shelf-caption">КНИЖКОВА ПОЛИЦЯ · 001</span></div><div class="library-copy"><div class="eyebrow">СЕЗОН 001 · ЗИМОВА РОМАНТИКА</div><h2>Рейс до Різдва</h2><p>«Святковий роман» · Кетрін Волш</p><p class="fine">28 розділів · 10 етапів читання та знайомство</p><span id="library-status" class="season-label">Готується до відкриття</span><a class="primary link-button" href="./winter/ticket.html">Перейти до сезону →</a></div></article>
-<div class="future-season"><span>✧</span><div><h3>Наступні історії</h3><p>Нові сезони з’являтимуться тут після анонсів.</p></div></div></div>
+<section class="club-home-current"><span class="club-card-icon" aria-hidden="true">📖</span><div><span class="club-status">Сезон 002 · готується</span><h2>Наступна історія</h2><p>Книжку вже обрали. Матеріали нового сезону готуються, а попередній залишається доступним.</p></div></section>
+<h2 class="club-archive-heading">Бібліотека сезонів</h2>
+<article class="library-card"><div class="winter-art shelf-art"><a id="season-book" class="shelf-book" href="./winter/ticket.html" aria-label="Відкрити сезон Рейс до Різдва"><div class="shelf-pages"></div><div class="shelf-cover"><span class="cover-corner corner-tl"></span><span class="cover-corner corner-tr"></span><span class="cover-corner corner-bl"></span><span class="cover-corner corner-br"></span><span class="shelf-kicker">СЕЗОН 001</span><span class="shelf-flourish">✦</span><strong>Рейс до<br>Різдва</strong><span class="shelf-flight">ORD · ✈ · DUB</span><span class="shelf-author">Кетрін Волш</span></div></a><div class="shelf-base"></div><span class="shelf-caption">КНИЖКОВА ПОЛИЦЯ · 001</span></div><div class="library-copy"><div class="eyebrow">СЕЗОН 001 · ЗИМОВА РОМАНТИКА</div><h2>Рейс до Різдва</h2><p>«Святковий роман» · Кетрін Волш</p><p class="fine">28 розділів · 10 етапів читання та знайомство</p><span id="library-status" class="season-label">Відкрито для читачів</span><a class="primary link-button" href="./winter/ticket.html">Перейти до сезону →</a></div></article>
+<a class="club-home-card" href="#community"><span class="club-card-icon" aria-hidden="true">🗳️</span><h2>Обираємо разом</h2><p>Пропонуй книжки для майбутніх сезонів і голосуй у спільноті.</p><strong>До спільноти →</strong></a></div>
+<div id="view-community" class="view" hidden>
+<section class="section-heading"><h1>Спільнота клубу</h1><p>Книжкова вітальня, рекомендації та спільний вибір наступних історій.</p></section>
+<section id="community-guest" class="panel" hidden><h2>Приєднуйся до розмови</h2><p>Для участі увійди через Telegram і створи читацький профіль. Повідомлення доступні лише учасникам клубу.</p><button id="community-login" class="primary" type="button">Увійти через Telegram ↗</button></section>
+<div id="club-community" hidden></div>
+<section class="panel" id="community-season-note"><h2>Обговорення прочитаного</h2><p>Щоб уникнути спойлерів, розмови за розділами відкриваються всередині сезону після завершення відповідного етапу.</p><a href="#seasons" class="secondary-next">До бібліотеки сезонів →</a></section>
+</div>
 <div id="view-profile" class="view" hidden>
 <section class="section-heading"><h1>Мій профіль</h1></section>
 <section id="profile" class="profile-shell" hidden>
@@ -43,7 +59,7 @@
   <div class="profile-identity-row"><span id="profile-initials" class="profile-initials" aria-hidden="true">✦</span><div><h2 id="greeting">Вітаємо!</h2><p class="fine">Особистий читацький кабінет</p></div></div>
   <details id="profile-editor" class="profile-editor"><summary id="profile-editor-title">Редагувати ім’я</summary>
    <form id="profile-form"><label for="display-name">Читацьке ім’я</label><input id="display-name" maxlength="80" required autocomplete="nickname"><button class="primary" type="submit">Зберегти профіль</button></form>
-   <p class="fine">Твоє ім’я та записи не публікуються автоматично.</p>
+   <p class="fine">Твої особисті записи приватні. Читацьке ім’я відображається лише поруч із повідомленнями, які ти сама публікуєш у спільноті.</p>
   </details>
   <a id="admin-entry" class="secondary-next" href="./admin/" hidden>⚙ Адміністративна панель →</a>
  </div>
@@ -62,7 +78,9 @@
 <nav id="club-nav" class="club-nav" aria-label="Меню клубу" hidden>
 <a href="#home" data-nav="home"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg><span>Головна</span></a>
 <a href="#seasons" data-nav="seasons"><svg viewBox="0 0 24 24"><path d="M3 4h5v16H3zM10 4h4v16h-4zM16 5l4-1 4 15-4 1z"/></svg><span>Сезони</span></a>
+<a href="#community" data-nav="community"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 1-8 8H7l-4 3 1-6a8 8 0 1 1 16-5Z"/></svg><span>Спільнота</span></a>
 <a href="#profile" data-nav="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg><span>Профіль</span></a>
 </nav><div class="winter-magic" data-charm="home" hidden></div></body></html>
+
 
 
