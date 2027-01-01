@@ -8,51 +8,99 @@
  const isActive=(root,active)=>root.isConnected&&active();
  const errorText=e=>e?.code==='42501'?'Ця розмова недоступна для твого профілю або етапу.':e?.code==='23505'?'Спочатку закрий активне голосування.':e?.code==='22023'?'Перевір текст або вибір. Якщо ти щойно надсилала кілька повідомлень, зачекай трохи.':'Не вдалося виконати дію. Спробуй ще раз.';
  function mountThread(root,{db,profile,scope,active=()=>true,heading='Розмова читачів',hint='Пиши свої враження й відповідай іншим учасникам.'}){
-  root.replaceChildren();root.classList.add('club-thread');
-  const top=node('div',undefined,'club-thread-head'),titles=node('div');titles.append(node('h3',heading),node('p',hint,'fine'));
-  const refresh=button('↻ Оновити');top.append(titles,refresh);
-  const form=node('form',undefined,'club-composer'),label=node('label','Твоє повідомлення'),body=node('textarea'),submit=node('button','Опублікувати','primary'),feedback=node('p','','fine club-feedback');
-  body.rows=3;body.maxLength=2000;body.required=true;body.placeholder='Поділися думкою…';label.append(body);submit.type='submit';
-  const note=node('p','Повідомлення та твоє читацьке ім’я бачитимуть учасники цієї розмови. Приватні нотатки не публікуються.','fine');
-  feedback.setAttribute('role','status');form.append(label,note,submit,feedback);
-  const feed=node('div',undefined,'club-feed'),older=button('Показати попередні повідомлення');older.hidden=true;
-  root.append(top,form,feed,older);
-  let seq=0,oldest=null,currentBusy=false,posting=false;
+  root.replaceChildren();root.classList.remove('club-polls');root.classList.add('club-thread');
+  const top=node('div',undefined,'club-chat-head'),titles=node('div',undefined,'club-chat-titles'),symbol=node('span',scope.channel==='recommendations'?'📚':'💬','club-chat-symbol');
+  symbol.setAttribute('aria-hidden','true');
+  const connection=node('span','Завантажуємо…','club-chat-connection');
+  titles.append(node('h3',heading),connection);
+  const refresh=button('↻','club-chat-icon-button');refresh.setAttribute('aria-label','Оновити повідомлення');refresh.title='Оновити повідомлення';
+  top.append(symbol,titles,refresh);
+  const description=node('p',hint,'club-chat-description');
+  const area=node('div',undefined,'club-chat-area'),viewport=node('div',undefined,'club-chat-scroll'),older=button('↑ Попередні повідомлення','club-chat-history'),feed=node('div',undefined,'club-chat-feed');
+  viewport.tabIndex=0;viewport.setAttribute('aria-label','Історія повідомлень');older.hidden=true;
+  feed.setAttribute('role','log');feed.setAttribute('aria-label','Повідомлення розмови');feed.setAttribute('aria-live','off');
+  const jump=button('↓ До останніх повідомлень','club-chat-jump');jump.hidden=true;
+  viewport.append(older,feed);area.append(viewport,jump);
+  const form=node('form',undefined,'club-chat-composer'),inputRow=node('div',undefined,'club-chat-input-row'),body=node('textarea'),send=button('➤','club-chat-send'),emoji=button('☺','club-chat-icon-button club-chat-emoji-button'),picker=node('div',undefined,'club-chat-emoji-picker'),feedback=node('p','','club-chat-feedback');
+  body.rows=1;body.maxLength=2000;body.required=true;body.placeholder='Напиши повідомлення…';body.setAttribute('aria-label','Твоє повідомлення');
+  send.type='submit';send.disabled=true;send.setAttribute('aria-label','Надіслати повідомлення');send.title='Надіслати повідомлення';
+  emoji.setAttribute('aria-label','Додати смайлик');emoji.setAttribute('aria-expanded','false');picker.hidden=true;picker.setAttribute('aria-label','Смайлики');
+  for(const smile of ['😊','❤️','📚','😍','😂','🥹','🤔','🙌','✨','☕','🔥','💬']){
+   const b=button(smile,'club-chat-emoji');b.setAttribute('aria-label','Додати '+smile);
+   b.onclick=()=>{const start=body.selectionStart??body.value.length,end=body.selectionEnd??start;if(body.value.length-(end-start)+smile.length<=body.maxLength){body.setRangeText(smile,start,end,'end');resize();body.focus();}picker.hidden=true;emoji.setAttribute('aria-expanded','false');};picker.append(b);
+  }
+  emoji.onclick=()=>{picker.hidden=!picker.hidden;emoji.setAttribute('aria-expanded',String(!picker.hidden));};
+  feedback.setAttribute('role','status');inputRow.append(emoji,body,send);form.append(picker,inputRow,feedback,node('p','Лише для учасників цієї розмови. Приватні нотатки не публікуються.','club-chat-privacy'));
+  root.append(top,description,area,form);
+  let rows=[],admin=false,oldest=null,hasOlder=false,busy=false,posting=false,pending=false,pendingBottom=false,signature='',loaded=false,newBelow=false;
   const ready=()=>isActive(root,active);
   const status=(text,bad=false)=>{if(ready()){feedback.textContent=text;feedback.classList.toggle('error',bad);}};
-  const card=(m,admin)=>{
-   const item=node('article',undefined,'club-message'),head=node('div',undefined,'club-message-head'),avatar=node('span',Array.from(m.author||'?')[0]?.toLocaleUpperCase('uk')||'✦','club-avatar'),name=node('div'),time=node('time',fmt(m.created_at));time.dateTime=m.created_at;
-   name.append(node('strong',m.author||'Читач'),time);head.append(avatar,name);
-   if(m.mine)head.append(node('small','Ти','club-mine'));
-   if(m.mine||admin){
-    const remove=button('Видалити','club-text-button');remove.setAttribute('aria-label','Видалити повідомлення');
-    remove.onclick=async()=>{if(!ready()||!confirm('Видалити це повідомлення з розмови?'))return;remove.disabled=true;try{await call(db,'discussion','delete',{...scope,id:m.id});if(ready())await load(false);}catch(e){status(errorText(e),true);remove.disabled=false;}};
-    head.append(remove);
-   }
-   item.append(head,node('p',m.body,'club-message-body'));return item;
+  const nearBottom=()=>viewport.scrollHeight-viewport.scrollTop-viewport.clientHeight<70;
+  function toBottom(){viewport.scrollTop=viewport.scrollHeight;newBelow=false;jump.hidden=true;}
+  viewport.addEventListener('scroll',()=>{if(nearBottom()){newBelow=false;jump.hidden=true;}else jump.hidden=false;});
+  jump.onclick=toBottom;
+  function resize(){body.style.height='auto';body.style.height=Math.min(body.scrollHeight,120)+'px';send.disabled=posting||!body.value.trim();}body.addEventListener('input',resize);
+  body.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();if(!send.disabled)form.requestSubmit();}});
+  const timeFormat=new Intl.DateTimeFormat('uk-UA',{hour:'2-digit',minute:'2-digit'}),dateFormat=new Intl.DateTimeFormat('uk-UA',{day:'numeric',month:'long',year:'numeric'}),dayKey=d=>new Date(d).toDateString();
+  const card=m=>{
+   const item=node('article',undefined,'club-chat-message'+(m.mine?' is-mine':''));item.dataset.messageId=String(m.id);
+   const avatar=node('span',Array.from(m.author||'?')[0]?.toLocaleUpperCase('uk')||'✦','club-chat-avatar');avatar.setAttribute('aria-hidden','true');
+   const bubble=node('div',undefined,'club-chat-bubble'),name=node('strong',m.mine?'Ти':m.author||'Читач','club-chat-author');
+   const msg=node('p',m.body,'club-chat-body'),meta=node('div',undefined,'club-chat-meta'),time=node('time',timeFormat.format(new Date(m.created_at)));
+   time.dateTime=m.created_at;time.title=fmt(m.created_at);meta.append(time);
+   if(m.mine){const check=node('span','✓','club-chat-check');check.setAttribute('aria-label','Надіслано');meta.append(check);}
+   if(m.mine||admin){const remove=button('⋯','club-chat-delete');remove.setAttribute('aria-label','Видалити повідомлення');remove.title='Видалити повідомлення';
+    remove.onclick=async()=>{if(!ready()||!confirm('Видалити це повідомлення з розмови?'))return;remove.disabled=true;try{await call(db,'discussion','delete',{...scope,id:m.id});if(ready()){rows=rows.filter(r=>r.id!==m.id);render(false,false);void load(false);}}catch(e){status(errorText(e),true);remove.disabled=false;}};meta.append(remove);}
+   bubble.append(name,msg,meta);if(!m.mine)item.append(avatar);item.append(bubble);return item;
   };
-  async function load(append){
-   if(!ready()||currentBusy)return;const version=++seq;currentBusy=true;refresh.disabled=older.disabled=true;const cursor=append?oldest:null;
-   if(!append&&!feed.children.length)feed.append(node('p','Завантажуємо розмову…','fine'));
-   try{const result=await call(db,'discussion','list',{...scope,...(cursor?{before:cursor}:{})});if(!ready()||version!==seq)return;
-    const messages=Array.isArray(result?.messages)?result.messages:[];
-    if(!append)feed.replaceChildren();
-    if(!messages.length&&!append)feed.append(node('div','Поки тихо. Почни розмову першою або першим!','club-empty'));
-    for(const m of messages)feed.append(card(m,result.admin===true));
-    oldest=messages.at(-1)?.id??cursor;older.hidden=messages.length<40;status('');
-   }catch(e){if(ready()&&version===seq){if(!append)feed.replaceChildren(node('p',errorText(e),'fine error'));status(errorText(e),true);}}
-   finally{if(version===seq){currentBusy=false;refresh.disabled=older.disabled=false;}}
+  function render(forceBottom=false,prepend=false){
+   const nextSignature=JSON.stringify([rows,admin,hasOlder]);if(signature===nextSignature){if(forceBottom)toBottom();return;}
+   const atBottom=nearBottom(),previousTop=viewport.scrollTop,initial=!loaded,previousLast=feed.querySelector('.club-chat-message:last-of-type')?.dataset.messageId;
+   const topY=viewport.getBoundingClientRect().top;
+   const anchor=[...feed.querySelectorAll('.club-chat-message')].find(x=>x.getBoundingClientRect().bottom>topY);
+   const anchorId=anchor?.dataset.messageId,anchorOffset=anchor?anchor.getBoundingClientRect().top-topY:0;
+   const frag=document.createDocumentFragment();let day='';
+   if(!rows.length){const empty=node('div',undefined,'club-chat-empty');empty.append(node('span',scope.channel==='recommendations'?'📚':'💬'),node('strong','Почнімо розмову!'),node('p',scope.channel==='recommendations'?'Порадь книжку, яку варто прочитати.':'Тут поки немає повідомлень. Напиши перше.'));frag.append(empty);}
+   for(const m of rows){const key=dayKey(m.created_at);if(key!==day){day=key;const date=new Date(m.created_at),yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);frag.append(node('div',key===dayKey(new Date())?'Сьогодні':key===dayKey(yesterday)?'Вчора':dateFormat.format(date),'club-chat-date'));}frag.append(card(m));}
+   feed.replaceChildren(frag);older.hidden=!hasOlder;signature=nextSignature;loaded=true;
+   if(forceBottom||initial||(!prepend&&atBottom)){toBottom();return;}
+   const target=anchorId?[...feed.querySelectorAll('.club-chat-message')].find(x=>x.dataset.messageId===anchorId):null;
+   viewport.scrollTop=target?viewport.scrollTop+target.getBoundingClientRect().top-topY-anchorOffset:previousTop;
+   if(!prepend&&previousLast&&String(rows.at(-1)?.id)!==previousLast)newBelow=true;
+   jump.textContent=newBelow?'↓ Нові повідомлення':'↓ До останніх повідомлень';jump.hidden=nearBottom();
+  }
+  async function load(previous=false,forceBottom=false){
+   if(!ready())return;if(busy){if(!previous){pending=true;pendingBottom||=forceBottom;}return;}
+   busy=true;refresh.disabled=older.disabled=true;
+   try{
+    const result=await call(db,'discussion','list',{...scope,...(previous&&oldest!=null?{before:oldest}:{})});if(!ready())return;
+    const incoming=Array.isArray(result?.messages)?[...result.messages].reverse():[];
+    admin=result.admin===true;
+    if(previous){const merged=new Map(rows.map(m=>[m.id,m]));for(const m of incoming)merged.set(m.id,m);rows=[...merged.values()].sort((a,b)=>a.id-b.id);hasOlder=incoming.length===40;}
+    else if(incoming.length===40&&rows.length&&rows.some(m=>m.id>=incoming[0].id&&m.id<=incoming.at(-1).id)){
+     // Keep loaded history and replace the server's latest slice (including deletions).
+     const previousOldest=oldest,history=rows.filter(m=>m.id<incoming[0].id);rows=[...history,...incoming];if(!history.length&&previousOldest!==incoming[0].id)hasOlder=true;
+    }else{rows=incoming;hasOlder=incoming.length===40;}
+    oldest=rows[0]?.id??null;render(forceBottom,previous);
+    connection.textContent='Автоматичне оновлення';connection.classList.remove('is-offline');
+    if(!posting&&feedback.classList.contains('error')&&feedback.dataset.sync==='true'){status('');delete feedback.dataset.sync;}
+   }catch(e){if(ready()){connection.textContent='Не вдалося оновити';connection.classList.add('is-offline');if(!loaded){feed.replaceChildren(node('p',errorText(e),'club-chat-empty'));}if(!posting&&!feedback.textContent){status(errorText(e),true);feedback.dataset.sync='true';}}}
+   finally{busy=false;refresh.disabled=older.disabled=false;if(pending&&ready()){const bottom=pendingBottom;pending=false;pendingBottom=false;void load(false,bottom);}}
   }
   refresh.onclick=()=>void load(false);older.onclick=()=>void load(true);
-  form.onsubmit=async e=>{e.preventDefault();const message=body.value.trim();if(!ready()||!message||posting)return;posting=true;submit.disabled=body.disabled=true;status('Надсилаємо…');
-   try{await call(db,'discussion','post',{...scope,body:message});if(ready()){body.value='';if(currentBusy){seq++;currentBusy=false;}await load(false);status('Повідомлення опубліковано.');}}
+  form.onsubmit=async e=>{
+   e.preventDefault();const message=body.value.trim();if(!ready()||!message||posting)return;
+   posting=true;send.disabled=emoji.disabled=true;picker.hidden=true;emoji.setAttribute('aria-expanded','false');delete feedback.dataset.sync;status('Надсилаємо…');
+   try{await call(db,'discussion','post',{...scope,body:message});if(ready()){if(body.value.trim()===message)body.value='';status('');void load(false,true);}}
    catch(e){status(errorText(e),true);}
-   finally{if(ready()){posting=false;submit.disabled=body.disabled=false;}}
+   finally{posting=false;if(ready()){emoji.disabled=false;resize();}}
   };
-  void load(false);
+  // Keep existing authenticated RPC / access checks; poll only the displayed chat, never hidden tabs.
+  function schedule(){if(!ready())return;setTimeout(()=>{if(!ready())return;if(!document.hidden&&!posting)void load(false);schedule();},8000);}
+  void load(false,true);schedule();
  }
  function mountPolls(root,{db,active=()=>true}){
-  root.replaceChildren();root.classList.add('club-polls');
+  root.replaceChildren();root.classList.remove('club-thread');root.classList.add('club-polls');
   const top=node('div',undefined,'club-thread-head'),heading=node('div');heading.append(node('h3','Яку книжку читаємо далі?'),node('p','Голосуй за наступний сезон. Один голос можна змінити до завершення опитування.','fine'));
   const refresh=button('↻ Оновити'),status=node('p','','fine club-feedback'),feed=node('div',undefined,'club-feed');status.setAttribute('role','status');top.append(heading,refresh);root.append(top,status,feed);
   let busy=false,rev=0;
