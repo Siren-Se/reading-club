@@ -3,10 +3,10 @@
 const SEASON='marsiyas', URL='https://ryiwxvvjwrutphhherhi.supabase.co', KEY='sb_publishable_Da-mtVkijGC4mG27Tl0Whg_f9Vk2HOO';
 const $=id=>document.getElementById(id), app=$('app'), nav=$('nav'), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let db,user,uid=null,profile,prog=-1,sealed=false,conf={},revision=0,busy=false,refreshTimer=null,toastTimer=null,focusBack=null;
-let motion=!matchMedia('(prefers-reduced-motion: reduce)').matches,hints=false,mapChoice='',prefs=new Map(),assetCache=new Map(),chatData=[],thisPath='',loaded=false;
+let motion=!matchMedia('(prefers-reduced-motion: reduce)').matches,mapChoice='',assetCache=new Map(),chatData=[],thisPath='',loaded=false;
 const err=r=>{if(r.error)throw r.error;return r.data}, table=name=>db.from(name), alive=rev=>rev===revision&&uid&&user?.id===uid;
 function status(m){$('toast').hidden=false;$('toast').textContent=m;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4000)}
-function clearPrivate(){revision++;uid=null;user=null;profile=null;prog=-1;sealed=false;conf={};assetCache.clear();prefs.clear();chatData=[];loaded=false;clearInterval(refreshTimer);nav.replaceChildren();nav.hidden=true;$('brand-img').hidden=true;close();app.replaceChildren();$('world-ambient').replaceChildren()}
+function clearPrivate(){revision++;uid=null;user=null;profile=null;prog=-1;sealed=false;conf={};assetCache.clear();chatData=[];loaded=false;clearInterval(refreshTimer);nav.replaceChildren();nav.hidden=true;$('brand-img').hidden=true;close();app.replaceChildren();$('world-ambient').replaceChildren()}
 function gatePage(title,msg,link='../#seasons',label='До клубу'){app.innerHTML='<div class="narrow"><section class="card"><h1>'+esc(title)+'</h1><p>'+esc(msg)+'</p><a class="btn block" href="'+esc(link)+'">'+esc(label)+'</a></section></div>';app.setAttribute('aria-busy','false');nav.hidden=true}
 function dialog(title,content){focusBack=document.activeElement;$('dialog').innerHTML='<div class="row spread"><h2 id="dialog-title">'+esc(title)+'</h2><button class="secondary" data-act="close" aria-label="Закрити">×</button></div>'+content;$('overlay').hidden=false;$('dialog').querySelector('button')?.focus()}
 function close(){$('overlay').hidden=true;$('dialog').replaceChildren();if(focusBack?.isConnected)focusBack.focus();focusBack=null}
@@ -21,10 +21,56 @@ async function loadAssets(ids,rev){
 }
 function currentHash(){const h=location.hash.slice(1);if(h==='chat/0')return 'chat';return /^[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(h)?h:(prog===0?'start':prog===12?'finale':'island')}
 function navigation(path){const group=path.split('/')[0],active=group==='reading'||group==='stage'?'reading':group==='chat'?'chat':['cottage','cottage-outside','journal','letter','treasures','music','finale','keepsake'].includes(group)?'cottage':'island';nav.innerHTML=[['island','⌂','Острів'],['reading','▤','Читання'],['cottage','✿','Будиночок'],['chat','◔','Розмови']].map(([id,icon,label])=>'<a href="#'+id+'" '+(active===id?'class="active" aria-current="page"':'')+'><span class="glyph" aria-hidden="true">'+icon+'</span>'+label+'</a>').join('');nav.hidden=false}
-function effectKey(id,ch){return id+':'+ch}
-function applyEffect(id,h){const val=prefs.has(effectKey(id,h.channel))?prefs.get(effectKey(id,h.channel)):h.initial!==false;const root=app.querySelector('[data-live-scene="'+CSS.escape(id)+'"]');root?.querySelectorAll('[data-fx="'+CSS.escape(h.channel)+'"]').forEach(el=>el.classList.toggle('fx-channel-off',!val));app.querySelectorAll('[data-live="'+CSS.escape(id)+'"][data-hot="'+CSS.escape(h.id)+'"]').forEach(el=>el.setAttribute('aria-pressed',String(val)));if(h.channel==='rain')$('world-ambient').classList.toggle('city-rain-off',!val);return val}
-function ambient(){const id=app.querySelector('[data-live-scene]')?.dataset.liveScene,theme=conf.scene?.[id]?.theme||(prog<2?'rain':'garden'),quiet=['inside','office'].includes(theme),rain=theme==='rain',target=$('world-ambient');target.innerHTML=quiet?'':Array.from({length:10},(_,i)=>'<i class="world-speck '+(rain?'rainy':'')+'" style="--px:'+((i*19+7)%100)+'%;--py:'+((i*29+10)%98)+'%;--delay:-'+(i*1.3)+'s"></i>').join('');target.classList.toggle('city-rain-off',rain&&prefs.get(effectKey(id,'rain'))===false)}
-function syncMotion(){document.documentElement.classList.toggle('no-motion',!motion);app.querySelectorAll('[data-act="motion"]').forEach(el=>{el.setAttribute('aria-pressed',String(motion));el.setAttribute('aria-label',motion?'Призупинити анімації':'Відновити анімації');if(el.tagName==='BUTTON')el.textContent=motion?'❚❚':'▶'});app.querySelectorAll('.living-scene').forEach(el=>el.classList.toggle('hide-hints',!hints));app.querySelectorAll('[data-act="hints"]').forEach(el=>{el.setAttribute('aria-pressed',String(hints));el.textContent=hints?'✧ Підказки':'Підказки'});for(const [id,s] of Object.entries(conf.scene??{}))for(const h of s.hot)if(h.kind==='toggle')applyEffect(id,h)}
+// Motion is decorative by default. Only content, characters and destinations are actionable.
+const detailPulses=new Set(['class:board','class:map','class:compass','forest:leaf','icecream:vanilla','icecream:berry','icecream:pistachio','station:phone']);
+const isDetailPulse=(id,h)=>h.kind==='pulse'&&detailPulses.has(id+':'+h.id);
+function decorativeSprite(el,map=false){
+ if(!map&&!el.querySelector('.sprite-art')){el.remove();return}
+ const span=document.createElement('span');span.className=el.className+' ambient-sprite';span.style.cssText=el.style.cssText;
+ for(const key of ['live','hot','channel'])if(el.dataset[key])span.dataset[key]=el.dataset[key];
+ span.setAttribute('aria-hidden','true');
+ for(const child of el.querySelectorAll(map?'img,i':'.sprite-art'))span.append(child);
+ el.replaceWith(span);
+}
+function simplifyScene(){
+ for(const scene of app.querySelectorAll('[data-live-scene]')){
+  const id=scene.dataset.liveScene,items=conf.scene?.[id]?.hot??[];
+  const byId=new Map(items.map(h=>[h.id,h]));
+  for(const h of items){
+   if(h.kind==='toggle'){
+    scene.querySelectorAll('[data-fx="'+CSS.escape(h.channel)+'"]').forEach(el=>el.classList.remove('fx-channel-off'));
+   }else if(h.kind==='pulse'&&!isDetailPulse(id,h)){scene.classList.add('ambient-cycle-'+h.channel)}
+  }
+  for(const el of app.querySelectorAll('[data-act="live-hot"][data-live="'+CSS.escape(id)+'"]')){
+   const h=byId.get(el.dataset.hot);if(!h)continue;
+   const isAmbient=h.kind==='toggle'||(h.kind==='pulse'&&!isDetailPulse(id,h));
+   if(isAmbient){
+    if(el.classList.contains('sprite'))decorativeSprite(el);else el.remove();
+    continue
+   }
+   const isDialog=h.kind==='actor'||h.kind==='inspect'||isDetailPulse(id,h);
+   el.classList.add(isDialog?'detail-marker':'travel-marker');
+   if(isDialog)el.setAttribute('aria-haspopup','dialog');
+   const mark=el.querySelector('.hot-icon,.hot-badge,.glyph');
+   if(mark)mark.textContent=isDialog?'✦':h.kind==='scroll'?'↓':'→';
+  }
+  const panel=app.querySelector('[data-live-feedback="'+CSS.escape(id)+'"]');
+  const active=items.filter(h=>h.kind==='actor'||h.kind==='inspect'||h.kind==='link'||h.kind==='scroll'||isDetailPulse(id,h));
+  if(panel)panel.textContent=[id==='office-lemurs'?panel.textContent:'',active.some(h=>h.kind==='actor'||h.kind==='inspect'||isDetailPulse(id,h))?'✦ Відкрити деталь або героя':'',active.some(h=>h.kind==='link'||h.kind==='scroll')?'→ Перейти далі':''].filter(Boolean).join(' · ')||'Анімації відтворюються автоматично.';
+  scene.classList.remove('hide-hints');
+ }
+ app.querySelectorAll('[data-act="hints"],[data-act="maptoggle"]').forEach(el=>el.remove());
+ app.querySelectorAll('[data-act="mapflight"],[data-act="mapflutter"],[data-act="mapglow"]').forEach(el=>decorativeSprite(el,true));
+ // The map uses the same single animation switch as the location scenes.
+ app.querySelectorAll('.map-world-fx .fx-channel-off').forEach(el=>el.classList.remove('fx-channel-off'));
+ const mapControls=app.querySelector('.island-map-controls');if(mapControls)mapControls.setAttribute('aria-label','Анімації мапи');
+ if(!app.querySelector('[data-act="motion"]')){
+  const title=app.querySelector('.page-title,.stage-header');
+  if(title){const b=document.createElement('button');b.type='button';b.className='page-motion';b.dataset.act='motion';title.append(b)}
+ }
+}
+function ambient(){const id=app.querySelector('[data-live-scene]')?.dataset.liveScene,theme=conf.scene?.[id]?.theme||(prog<2?'rain':'garden'),quiet=['inside','office'].includes(theme),rain=theme==='rain',target=$('world-ambient');target.innerHTML=quiet?'':Array.from({length:10},(_,i)=>'<i class="world-speck '+(rain?'rainy':'')+'" style="--px:'+((i*19+7)%100)+'%;--py:'+((i*29+10)%98)+'%;--delay:-'+(i*1.3)+'s"></i>').join('');target.classList.remove('city-rain-off')}
+function syncMotion(){document.documentElement.classList.toggle('no-motion',!motion);app.querySelectorAll('[data-act="motion"]').forEach(el=>{el.setAttribute('aria-pressed',String(motion));el.setAttribute('aria-label',motion?'Призупинити всі анімації':'Відновити всі анімації');if(el.tagName==='BUTTON')el.textContent=motion?'❚❚ Пауза':'▶ Оживити'})}
 function splitNote(s){const key='\n\nМісце або деталь:\n',i=String(s??'').lastIndexOf(key);return i<0?[String(s??''),'']:[s.slice(0,i),s.slice(i+key.length)]}
 const emotions=[null,'calm','tender','happy','sad','anxious','other','delighted','other'];
 async function hydrate(path,rev){
@@ -50,7 +96,7 @@ async function render({scroll=true}={}){
  await loadAssets(ids,rev);if(!alive(rev))return;
  app.innerHTML=page.html.replace(/__MS2_ART_([a-z0-9-]+)__/g,(_,id)=>assetCache.get(id)||'').replaceAll('__MS2_LETTER__','');
  if(prog>=2){$('brand-img').src=assetCache.get('cornflower');$('brand-img').hidden=false}
- navigation(path);ambient();syncMotion();document.title=(app.querySelector('h1')?.textContent||'Марсіяс')+' · Reading Club';
+ navigation(path);simplifyScene();ambient();syncMotion();document.title=(app.querySelector('h1')?.textContent||'Марсіяс')+' · Reading Club';
  await hydrate(path,rev);if(!alive(rev))return;
  if(scroll){window.scrollTo({top:0,behavior:'instant'});app.focus({preventScroll:true})}
  }catch(e){if(alive(rev)){app.innerHTML='<section class="card narrow"><h1>Не вдалося відкрити сторінку</h1><p>Перевір з’єднання та повтори спробу.</p><button class="btn block" data-act="retry">Повторити</button><a class="secondary block" href="../#seasons">До клубу</a></section>';console.warn('MS2 page unavailable',e?.code||'')}}finally{if(alive(rev))app.setAttribute('aria-busy','false')}
@@ -69,19 +115,16 @@ async function bootstrap(){
 }
 function pulse(el,cls,ms=2400){if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),ms)}
 function feedback(id,t){const x=app.querySelector('[data-live-feedback="'+CSS.escape(id)+'"]');if(x)x.textContent=t;const y=app.querySelector('[data-live-scene="'+CSS.escape(id)+'"] .city-note');if(y){y.hidden=false;y.textContent=t}}
-function liveHot(el){const id=el.dataset.live,h=conf.scene?.[id]?.hot.find(x=>x.id===el.dataset.hot);if(!h)return;const scene=app.querySelector('[data-live-scene="'+CSS.escape(id)+'"]');if(h.kind==='link')location.hash=h.to;else if(h.kind==='scroll')$(h.to)?.scrollIntoView({behavior:motion?'smooth':'auto'});else if(h.kind==='toggle'){const key=effectKey(id,h.channel),prior=prefs.has(key)?prefs.get(key):h.initial!==false;prefs.set(key,!prior);applyEffect(id,h);feedback(id,!prior?h.onText:h.offText)}else if(h.kind==='pulse'){pulse(scene,'pulsing-'+h.channel);pulse(scene?.querySelector('[data-hot="'+CSS.escape(h.id)+'"]'),'burst');feedback(id,h.text||'Мить ожила.')}else if(h.kind==='actor'){pulse(scene?.querySelector('[data-hot="'+CSS.escape(h.id)+'"]'),'reacting',800);const msg=h.actor?.text||h.label;feedback(id,msg);dialog(h.actor?.name||h.label,img(h.art,h.label)+'<p>'+esc(msg)+'</p>'+(h.profileLink?'<a class="btn block" href="#character/'+esc(h.profile)+'" data-act="close">До профілю →</a>':''))}else if(h.kind==='inspect'){feedback(id,'Відкрито: '+h.label);dialog(h.label,img(h.art,h.label)+'<p>'+esc(h.text||'')+'</p>'+(h.to?'<a class="btn block" href="#'+esc(h.to)+'" data-act="close">'+esc(h.action||'Відкрити матеріал →')+'</a>':''))}}
+function liveHot(el){const id=el.dataset.live,h=conf.scene?.[id]?.hot.find(x=>x.id===el.dataset.hot);if(!h)return;const scene=app.querySelector('[data-live-scene="'+CSS.escape(id)+'"]');if(h.kind==='link')location.hash=h.to;else if(h.kind==='scroll')$(h.to)?.scrollIntoView({behavior:motion?'smooth':'auto'});else if(isDetailPulse(id,h)){pulse(scene,'pulsing-'+h.channel);pulse(scene?.querySelector('[data-hot="'+CSS.escape(h.id)+'"]'),'burst');dialog(h.label,'<p>'+esc(h.text||'')+'</p>')}else if(h.kind==='actor'){pulse(scene?.querySelector('[data-hot="'+CSS.escape(h.id)+'"]'),'reacting',800);const msg=h.actor?.text||h.label;feedback(id,msg);dialog(h.actor?.name||h.label,img(h.art,h.label)+'<p>'+esc(msg)+'</p>'+(h.profileLink?'<a class="btn block" href="#character/'+esc(h.profile)+'" data-act="close">До профілю →</a>':''))}else if(h.kind==='inspect'){feedback(id,'Відкрито: '+h.label);dialog(h.label,img(h.art,h.label)+'<p>'+esc(h.text||'')+'</p>'+(h.to?'<a class="btn block" href="#'+esc(h.to)+'" data-act="close">'+esc(h.action||'Відкрити матеріал →')+'</a>':''))}}
 async function runAction(el){const a=el.dataset.act,n=Number(el.dataset.n);if(a==='close'){close();return}if(a==='retry'){await render();return}
  if(a==='join'&&!loaded&&uid){const r=await table('memberships').insert({user_id:uid,season_id:SEASON});if(r.error&&r.error.code!=='23505')throw r.error;await checkProgress();loaded=true;location.hash='start';await render();return}
  if(!loaded||!uid)return;
  if(a==='complete'&&n===prog+1){dialog('Позначити прочитаним?','<p>Після цього відкриються відповідні матеріали та нові місця.</p><button class="btn block" data-act="confirmComplete" data-n="'+n+'">Так, прочитано</button>');return}
  if(a==='confirmComplete'&&n===prog+1){const r=await table('stage_progress').insert({user_id:uid,season_id:SEASON,stage_no:n});if(r.error&&r.error.code!=='23505')throw r.error;await checkProgress();await render();status('✿ Етап прочитано. Нова волошка у твоєму саду!');return}
  if(a==='motion'){motion=!motion;syncMotion();return}
- if(a==='hints'){hints=!hints;syncMotion();return}
  if(a==='live-hot'){liveHot(el);return}
  if(a==='pin'){mapChoice=el.dataset.id;await render({scroll:false});return}
  if(a==='mapview'){mapChoice=mapChoice==='list'?'':'list';await render({scroll:false});return}
- if(a==='maptoggle'){const value=el.getAttribute('aria-pressed')!=='true';el.setAttribute('aria-pressed',String(value));app.querySelectorAll('.fx-channel-'+CSS.escape(el.dataset.channel)).forEach(x=>x.classList.toggle('fx-channel-off',!value));return}
- if(['mapflight','mapflutter','mapglow'].includes(a)){pulse(el,'map-burst');return}
  if(a==='openings'){$('stage-openings')?.scrollIntoView({behavior:motion?'smooth':'auto'});$('stage-openings')?.focus();return}
  if(a==='phoenix-pulse'){pulse(app.querySelector('.phoenix-portrait'),'phoenix-flare');const x=app.querySelector('.phoenix-status');if(x)x.textContent='Крила м’яко засяяли.';return}
  if(a==='typewriter-pulse'){pulse(app.querySelector('.typewriter-display'),'typewriter-typing');const x=app.querySelector('.typewriter-status');if(x)x.textContent='Клавіші ожили.';return}
