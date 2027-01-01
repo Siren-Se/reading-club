@@ -8,7 +8,7 @@
  const hub=(db,action,p_data={})=>db.rpc('rc_club_hub',{p_action:action,p_data}).then(check);
  const num=x=>Math.max(0,Number(x)||0);
  const formatRange=x=>/^\d+(?:\s*[–—-]\s*\d+)?$/.test(x||'')?((x.match(/[–—-]/)?'Розділи ':'Розділ ')+x):x||'';
- const href=(s,stage=null)=>s.id==='christmas-flight'?'./winter/'+(Number.isInteger(stage)?'stage.html?stage='+stage:'ticket.html'):'#season/'+encodeURIComponent(s.id)+(Number.isInteger(stage)?'/'+stage:'');
+ const href=(s,stage=null)=>s.id==='christmas-flight'?'./winter/'+(Number.isInteger(stage)?'stage.html?stage='+stage:'ticket.html'):s.id==='marsiyas'?'./marsiyas/'+(Number.isInteger(stage)?'#stage/'+stage:''):'#season/'+encodeURIComponent(s.id)+(Number.isInteger(stage)?'/'+stage:'');
  const isDone=s=>num(s.total)>0&&num(s.completed)>=num(s.total);
  const cover=s=>{const n=el('div',undefined,'cp-book-cover');n.dataset.theme=s.id==='christmas-flight'?'winter':'neutral';n.append(el('span','✦'),el('strong',s.book_title),el('small',s.author));return n;};
  let state=null,registration=0,loading=false,seasonRevision=0,lastRefresh=0,refreshTimer=null;
@@ -16,7 +16,7 @@
  function progress(s){const group=el('div',undefined,'cp-progress'),m=el('progress');m.value=num(s.completed);m.max=Math.max(1,num(s.total));m.setAttribute('aria-label','Прогрес читання');group.append(m,el('small',num(s.completed)+' із '+num(s.total)+' етапів'));return group;}
  function book(s,{personal=false}={}){
   const item=el('article',undefined,'cp-book-card'),copy=el('div',undefined,'cp-book-info');
-  copy.append(el('span',isDone(s)?'✓ Сезон завершено':s.main_complete?'✓ Книжку прочитано':s.joined?'Читаю':s.registration_open?'Доступний для читання':'Набір завершено','cp-book-status'),el('h3',s.book_title),el('p',s.author,'fine'),el('p',s.title,'fine'));
+  copy.append(el('span',s.id==='marsiyas'&&!s.published?'🔒 Приватний перегляд':isDone(s)?'✓ Сезон завершено':s.main_complete?'✓ Книжку прочитано':s.joined?'Читаю':s.registration_open?'Доступний для читання':'Набір завершено','cp-book-status'),el('h3',s.book_title),el('p',s.author,'fine'),el('p',s.title,'fine'));
   if(s.joined&&num(s.total)>0)copy.append(progress(s));
   const next=s.joined&&s.next_stage!=null?Number(s.next_stage):null;copy.append(a(next!==null&&s.joined?'Продовжити читання →':isDone(s)?'Переглянути сезон →':'Відкрити сезон →',href(s,next),'primary link-button'));
   item.append(cover(s),copy);if(personal&&s.rating!=null)copy.append(el('small','Моя оцінка: '+s.rating+' / 5','fine'));return item;
@@ -57,6 +57,7 @@
 
  // Future seasons reuse one neutral, data-driven route and stage page.
  async function openSeason(root,id,no,{db,user,profile,active,login}){
+  if(id==='marsiyas'){location.replace('./marsiyas/'+(Number.isInteger(no)?'#stage/'+no:''));return;}
   const revision=++seasonRevision,ready=()=>revision===seasonRevision&&active()&&root.isConnected;root.replaceChildren(el('p','Завантажуємо сезон…','fine'));
   const error=()=>{if(ready()){root.replaceChildren(a('← Усі сезони','#seasons'),el('p','Не вдалося відкрити матеріали. Онови сторінку.','fine'));}};
   try{

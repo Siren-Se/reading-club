@@ -1,0 +1,922 @@
+/* Portrait сценічний монтаж: координати не змінюються при зміні ширини. */
+.live-wrap{max-width:690px;margin:0 auto 17px;position:relative}
+.scene.living-scene{aspect-ratio:2/3!important;height:auto;min-height:0;width:min(100%,540px);margin:0 auto;border-radius:24px;isolation:isolate;background:#a2c9cc}
+.living-scene .bg{object-fit:fill;inset:0;width:100%;height:100%;z-index:0}
+.scene-ui{position:absolute;top:9px;left:9px;right:9px;display:flex;align-items:center;justify-content:space-between;z-index:7;pointer-events:none;gap:8px}
+.scene-chip,.scene-ui button{border:1px solid #e8dfbdcc;background:#173e49e9;backdrop-filter:blur(6px);color:#fff9e7;border-radius:999px;min-height:42px;padding:10px 12px;font-weight:700;font-size:.7rem;box-shadow:0 2px 9px #12343b3b}
+.scene-chip{display:flex;align-items:center;gap:6px;min-height:30px;padding:6px 10px;max-width:56%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scene-ui button{pointer-events:auto}
+.scene-chip:before{content:'';height:7px;width:7px;background:#c9eca4;border-radius:50%;box-shadow:0 0 10px #e4f9be;flex-shrink:0}
+.living-scene .caption{display:none}
+.scene-world{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.hotpoint{position:absolute;left:var(--hx);top:var(--hy);transform:translate(-50%,-50%);border:0;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:4;padding:0;pointer-events:auto;min-width:44px;min-height:44px;background:transparent;color:#243f43;outline-offset:6px}
+.hotpoint:hover,.hotpoint:focus-visible{z-index:6}
+.hotpoint.sprite{width:var(--hs);height:auto;filter:drop-shadow(0px 5px 4px #1b333e4d)}
+.hotpoint.actor{width:var(--hs);height:auto;z-index:3;transform:translate(-50%,-90%);filter:drop-shadow(0px 5px 4px #17362180)}
+.hotpoint .sprite-art{display:block;width:100%;height:auto;object-fit:contain;transform-origin:50% 92%;will-change:transform;pointer-events:none}
+.hotpoint .hot-label{position:absolute;bottom:-7px;left:50%;transform:translate(-50%,100%);font-size:.65rem;letter-spacing:.005em;font-weight:800;white-space:nowrap;color:#22434a;background:#fff9e5f5;padding:5px 8px;border-radius:99px;border:1px solid #e1cd93;box-shadow:0 3px 6px #1c414b47;opacity:1;pointer-events:none}
+.hotpoint.actor .hot-label{bottom:0}
+.hotpoint.hit .hot-icon{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#faf3dce8;border:1px solid #dbc07e;box-shadow:0 2px 0 #b89c62,0 0 15px #ffe0a976;color:#27454e;font-size:1.12rem;font-weight:900;transition:background .25s,transform .25s}
+.hotpoint.hit .hot-label{bottom:0}
+.hotpoint[aria-pressed="true"] .hot-icon{background:#f5dca1;box-shadow:0 3px 0 #af8e4a,0 0 20px #f8e6a9}
+.hotpoint:hover .hot-icon{transform:scale(1.1)}
+.hotpoint:focus-visible .hot-label{outline:2px solid #fff}
+.hotpoint.sprite[aria-pressed="true"] .hot-label{background:#e7e4b8}
+.hotpoint .hot-badge{position:absolute;top:0;right:-3px;width:20px;height:20px;background:#fff3cb;border:1px solid #b8a278;color:#365653;display:grid;place-items:center;font-size:.71rem;border-radius:50%;box-shadow:0 1px 5px #12343b42}
+.hotpoint.actor .hot-badge{top:12%;right:8%}
+.hide-hints .hot-label,.hide-hints .hot-badge{opacity:0}
+.hide-hints .hotpoint:focus-visible .hot-label,.hide-hints .hotpoint:hover .hot-label{opacity:1}
+.live-toolbar{width:min(100%,540px);margin:10px auto 0;border:1px solid #c4d7cc;background:#fffaf0;box-shadow:0 4px 18px #1b3d3810;border-radius:18px;padding:12px}
+.live-actions{display:flex;flex-wrap:wrap;gap:7px;max-width:100%;padding:1px 0}
+.live-actions button{display:inline-flex;gap:7px;align-items:center;min-height:44px;border:1px solid #c9d8ca;border-radius:12px;background:#edf3e7;padding:7px 10px;color:#294b4e;font-weight:650;font-size:.78rem;white-space:normal;flex:1 1 auto;max-width:100%;text-align:left}
+.live-actions button[aria-pressed="true"]{background:#e7e8c7;border-color:#b7b58a}
+.live-actions button img{width:25px;height:25px;object-fit:contain}
+.live-actions button .glyph{font-size:1.05rem;display:inline-grid;place-items:center;width:23px;height:23px;background:#e0e9d9;border-radius:50%;flex-shrink:0}
+.live-feedback{min-height:32px;font-size:.8rem;margin-bottom:6px;color:#496c67;line-height:1.4}
+.live-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:3px}
+.live-head strong{font-family:Georgia,serif;color:#244b50;font-size:1.08rem}
+.live-head small{font-size:.7rem}
+#world-ambient{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#app{position:relative;z-index:1}
+.world-speck{position:absolute;left:var(--px);top:var(--py);width:clamp(5px,1vw,11px);height:clamp(5px,1vw,11px);opacity:.25;animation:page-drift 15s ease-in-out infinite;animation-delay:var(--delay);border-radius:70% 10% 70% 20%;background:#9db788}
+.world-speck.rainy{width:1px;height:25px;border-radius:0;background:#779fae;animation:page-rain 8s linear infinite;opacity:.22}
+@keyframes page-drift{0%,100%{transform:translate3d(0,-10vh,0) rotate(25deg)}50%{transform:translate3d(11vw,18vh,0) rotate(90deg)}}
+@keyframes page-rain{0%{transform:translateY(-40vh)}100%{transform:translateY(110vh)}}
+.fx{position:absolute;pointer-events:none;z-index:1}
+.fx-rain,.fx-wind{inset:0;overflow:hidden}
+.fx-drop{position:absolute;width:1.5px;height:35px;left:var(--x);top:-50px;background:linear-gradient(transparent,#dcf0ffbc);transform:rotate(9deg);animation:scene-rain var(--dur) linear infinite;animation-delay:var(--delay)}
+@keyframes scene-rain{to{transform:translate(60px,720px) rotate(9deg)}}
+.fx-wet{left:8%;right:7%;bottom:2%;height:23%;background:linear-gradient(110deg,transparent 40%,#ddebfa54 48%,transparent 58%);background-size:220% 100%;mix-blend-mode:screen;animation:wet-shine 10s linear infinite}
+@keyframes wet-shine{to{background-position:-220% 0}}
+.fx-cloud{left:-20%;top:4%;height:18%;width:55%;background:radial-gradient(ellipse,#fff7e746,transparent 65%);filter:blur(9px);animation:cloud 24s linear infinite}
+@keyframes cloud{to{transform:translateX(240%)}}
+.fx-ocean{left:0;right:0;top:37%;height:24%;opacity:.42;overflow:hidden;mask-image:linear-gradient(transparent,black 22%,black 70%,transparent)}
+.fx-wave{position:absolute;left:-15%;width:130%;height:2px;top:var(--y);background:repeating-linear-gradient(90deg,transparent 0 9%,#eefcff9e 10% 17%,transparent 20% 31%);filter:blur(.65px);animation:sea-wave var(--dur) ease-in-out infinite;animation-delay:var(--delay)}
+@keyframes sea-wave{0%,100%{transform:translateX(-2%) scaleX(.9);opacity:.26}50%{transform:translateX(6%) scaleX(1.05);opacity:.8}}
+.fx-leaf,.fx-pollen,.fx-dust{position:absolute;left:var(--x);top:var(--y);height:6px;width:6px;border-radius:50%;background:#fff5bd;box-shadow:0 0 11px #fbf7bc;opacity:.5;animation:motelike var(--dur) ease-in-out infinite;animation-delay:var(--delay)}
+.fx-leaf{width:10px;height:6px;background:#a9b65a;box-shadow:none;border-radius:70% 0 70% 0}
+.fx-dust{height:3px;width:3px;background:#fff3ce;opacity:.6;box-shadow:0 0 7px #fff}
+@keyframes motelike{0%,100%{transform:translate3d(-10px,0,0) rotate(0deg);opacity:.22}50%{transform:translate3d(22px,31px,0) rotate(50deg);opacity:.72}}
+.fx-glow{left:var(--gx);top:var(--gy);width:var(--gw);height:var(--gh);transform:translate(-50%,-50%);border-radius:50%;filter:blur(8px);background:radial-gradient(ellipse,#ffda8c99,#ffd17b2a 42%,transparent 72%);mix-blend-mode:screen;animation:light-pulse 4s ease-in-out infinite}
+@keyframes light-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+.fx-sunbeam{top:10%;left:17%;width:77%;height:75%;background:linear-gradient(150deg,#fcedac47,transparent 58%);clip-path:polygon(15% 0,44% 0,96% 100%,70% 100%);mix-blend-mode:screen;filter:blur(8px);animation:light-pulse 7s ease-in-out infinite}
+.fx-fire{left:var(--gx);top:var(--gy);width:var(--gw);height:var(--gh);transform:translate(-50%,-50%);border-radius:60% 60% 32% 32%;background:radial-gradient(ellipse at 50% 67%,#fff39cd4,#ff9d41a0 32%,#ff6f2155 48%,transparent 70%);mix-blend-mode:screen;filter:blur(3px);animation:fire-glow 1.2s ease-in-out infinite}
+@keyframes fire-glow{0%,100%{opacity:.68;transform:translate(-50%,-50%) scale(.88,1.05)}45%{opacity:1;transform:translate(-50%,-53%) scale(1.16,.91)}}
+.fx-steam{left:51%;top:39%;width:35px;height:100px;background:linear-gradient(transparent,#fffef28c,transparent);border-radius:100%;filter:blur(8px);opacity:.5;animation:steam-up 3s ease-out infinite}
+@keyframes steam-up{0%{transform:translateY(32px) scale(.4);opacity:0}40%{opacity:.54}100%{transform:translate(18px,-40px) scale(1.1);opacity:0}}
+.fx-monitor{left:51%;top:41%;width:15%;height:10%;border-radius:20%;background:#b9ffba58;filter:blur(9px);mix-blend-mode:screen;animation:light-pulse 5s linear infinite}
+.fx-spotlight{left:29%;top:12%;width:42%;height:60%;background:linear-gradient(#f7dc9562,transparent);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%);filter:blur(5px);mix-blend-mode:screen;animation:light-pulse 5s ease-in-out infinite}
+.fx-gull{position:absolute;left:-18%;top:12%;width:16%;height:auto;animation:gull-pass 15s linear infinite;filter:drop-shadow(0 3px 3px #193b4d45)}
+@keyframes gull-pass{to{transform:translate(750%,20px) rotate(4deg)}}
+.fx-ripple{width:30%;height:12%;left:44%;top:73%;border:2px solid #f3fbf7aa;border-radius:50%;opacity:0;transform:translate(-50%,-50%) scale(.4)}
+.pulsing-ripple .fx-ripple{animation:ripple-burst 1.8s ease-out 1}
+@keyframes ripple-burst{0%{transform:translate(-50%,-50%) scale(.25);opacity:.9}100%{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+.fx-bloom{left:64%;top:73%;display:flex;gap:3px;width:25%;opacity:0;transform-origin:bottom}
+.fx-bloom img{width:36%;height:auto;object-fit:contain}
+.pulsing-bloom .fx-bloom{animation:bloom-burst 2.4s ease-out 1}
+@keyframes bloom-burst{0%{transform:scale(.12) translateY(20px);opacity:0}30%,75%{transform:scale(1) translateY(0);opacity:1}100%{opacity:0}}
+.fx-channel-off{opacity:0!important;animation:none!important}
+.move-breathe .sprite-art{animation:breathe 4.7s ease-in-out infinite}
+.move-tail .sprite-art{animation:cat-breathe 3.2s ease-in-out infinite}
+.move-hover .sprite-art{animation:hover-sprite 5s ease-in-out infinite}
+.move-wobble .sprite-art{animation:wobble 3.4s ease-in-out infinite}
+.move-wind .sprite-art{animation:sway 4s ease-in-out infinite}
+.move-bob .sprite-art{animation:bob 4s ease-in-out infinite}
+.move-wing .sprite-art{animation:wing 1.4s ease-in-out infinite}
+.move-glint .sprite-art{animation:glint 4s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.017,1.035) translateY(-2px)}}
+@keyframes cat-breathe{0%,100%{transform:rotate(-1deg)}50%{transform:translateY(-2px) rotate(2deg) scale(1.015)}}
+@keyframes hover-sprite{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-9px) rotate(3deg)}}
+@keyframes wobble{0%,100%{transform:scale(1,.96) rotate(-2deg)}50%{transform:scale(.96,1.03) rotate(3deg)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
+@keyframes wing{0%,100%{transform:scaleX(1) rotate(-4deg)}50%{transform:scaleX(.73) rotate(4deg)}}
+@keyframes glint{0%,100%{filter:brightness(1);transform:rotate(-5deg)}45%{filter:brightness(1.22);transform:rotate(7deg)}}
+.hotpoint.reacting .sprite-art{animation:actor-react .65s ease 1!important}
+@keyframes actor-react{25%{transform:translateY(-9px) rotate(-5deg) scale(1.05)}65%{transform:translateY(-3px) rotate(4deg)}}
+.hotpoint[data-channel="record"][aria-pressed="true"] .sprite-art{animation:record-spin 4s linear infinite}
+@keyframes record-spin{to{transform:rotate(360deg)}}
+.hotpoint[data-channel="sail"].burst .sprite-art{animation:ferry-sail 2.5s ease-in-out 1!important}
+@keyframes ferry-sail{0%,100%{transform:translateX(0) rotate(0)}50%{transform:translate(28px,-9px) rotate(-3deg)}}
+.hotpoint[data-channel="fly"].burst .sprite-art{animation:fly-burst 1.3s ease-in-out 1!important}
+@keyframes fly-burst{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(26px,-40px) rotate(-9deg) scale(.9)}}
+.hotpoint[data-channel="flutter"].burst .sprite-art{animation:butter-burst 1.6s ease 1!important}
+@keyframes butter-burst{0%,100%{transform:translate(0,0)}30%{transform:translate(21px,-22px) rotate(18deg) scaleX(.65)}70%{transform:translate(-22px,-8px) rotate(-10deg)}}
+.hotpoint[data-channel="ring"].burst .sprite-art,.hotpoint[data-channel="ring"].burst .hot-icon{animation:ring-burst .5s ease-in-out 3!important}
+@keyframes ring-burst{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+.pulsing-steam .fx-steam{animation:steam-up 1.3s ease-out 2}
+.scene-pulse-spark{position:absolute;inset:12%;border-radius:50%;border:1px solid #ffe7ae;box-shadow:0 0 22px #fff4b9;opacity:0;pointer-events:none}
+.hotpoint.burst .scene-pulse-spark{animation:spark-burst .8s ease-out 1}
+@keyframes spark-burst{10%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(1.65)}}
+.map-world-fx{position:absolute;inset:0;pointer-events:none;z-index:2}
+.map-world-fx .fx-ocean{top:66%;height:26%;opacity:.34}
+.map.gentle .pin{max-width:46%}
+.map-live-button{position:absolute;left:var(--mx);top:var(--my);z-index:3;width:44px;height:44px;border:0;background:transparent;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 3px #20434e85)}
+.map-live-button img{width:100%;height:100%;object-fit:contain}
+.map-live-button:hover img{transform:scale(1.08)}
+.map-live-button.map-burst img{animation:fly-burst 1.3s ease-in-out 1}
+@media (min-width:800px){.live-wrap{display:grid;grid-template-columns:minmax(0,540px);justify-content:center}.scene.living-scene{max-width:540px}.hotpoint .hot-label{font-size:.76rem}.hotpoint.hit .hot-icon{height:46px;width:46px}}
+@media(max-width:390px){.hotpoint .hot-label{font-size:.60rem;padding:4px 6px}.hotpoint.hit .hot-icon{height:42px;width:42px}.hotpoint .hot-badge{width:17px;height:17px}.scene-chip{font-size:.63rem}.scene-ui{top:7px;left:7px;right:7px}}
+@media(prefers-reduced-motion:reduce){.scene-world *,#world-ambient *,.hotpoint *,.map-world-fx *{animation:none!important;transition:none!important}}
+.no-motion .scene-world *,.no-motion #world-ambient *,.no-motion .hotpoint *,.no-motion .map-world-fx *{animation:none!important;transition:none!important}
+.no-motion .fx-rain,.no-motion .fx-wind,.no-motion #world-ambient{display:none}
+.actor-dialog{text-align:center;margin:8px 0;background:radial-gradient(ellipse,#f6e6b9,#e5efe2 70%);border-radius:18px;padding:12px}.actor-dialog img{height:200px;max-width:100%;object-fit:contain;animation:breathe 3.4s ease-in-out infinite;filter:drop-shadow(0 4px 5px #415b434c)}
+.fx.scene-world>.fx-channel-leaves,.fx.scene-world>.fx-channel-dust,.fx.scene-world>.fx-channel-pollen{inset:0}
+.scene-world>div[data-fx="leaves"],.scene-world>div[data-fx="dust"],.scene-world>div[data-fx="pollen"]{inset:0}
+.neutral-thumb{height:108px;background:radial-gradient(ellipse at 50% 70%,#e6edd8,#d9e8e7);color:#6c9b91;display:grid;place-items:center;font-size:2rem;padding:0!important;min-height:0!important}.progress-neutral{font-size:1.65rem;color:#72978a;display:grid;place-items:center;min-width:41px;height:45px}
+
+/* Location 01 – object-aligned, restrained interactions over the original painting. */
+.city-scene .scene-ui{align-items:flex-start;top:10px;left:10px;right:10px}
+.scene-controls{display:flex;align-items:center;gap:6px;pointer-events:auto}
+.city-scene .scene-chip{background:#19353eaa;border-color:#d7d5c76b;box-shadow:none;min-height:34px;font-size:.73rem}
+.city-scene .scene-controls button{min-height:44px;padding:8px 10px;background:#19353ee6;border-color:#d7d5c77a;box-shadow:none;white-space:nowrap}
+.city-scene .scene-controls .pause-motion{width:44px;text-align:center;padding:7px}
+.city-scene .scene-chip:before{display:none}
+.city-scene .city-pin{width:44px;height:44px;min-width:44px;min-height:44px;isolation:isolate}
+.city-scene .city-pin .hot-icon{display:grid;place-items:center;width:28px;height:28px;border:1px solid #f3dea9d9;border-radius:50%;background:#24444bcc;color:#fff3c5;font-size:.91rem;box-shadow:0 1px 8px #0c222b85,0 0 0 3px #ffdc9229;transition:opacity .2s,transform .2s,background .2s}
+.city-scene .city-pin[aria-pressed="true"] .hot-icon{background:#a1874de0;color:#fffbed;box-shadow:0 0 0 2px #ffe4a34a,0 0 15px #fce7a44d}
+.city-scene .hotpoint .hot-label{opacity:0;bottom:2px;font-size:.73rem}
+.city-scene:not(.hide-hints) .hotpoint:is(:hover,:focus-visible) .hot-label,.city-scene.hide-hints .hotpoint:focus-visible .hot-label{opacity:1}
+.city-scene.hide-hints .city-pin .hot-icon{opacity:0}
+.city-scene.hide-hints .city-pin:is(:hover,:focus-visible) .hot-icon{opacity:1}
+.city-scene .hotpoint.actor{filter:brightness(.92) saturate(.85) drop-shadow(2px 5px 3px #13232d99);transform:translate(-50%,-96%);}
+.city-scene .hotpoint.actor:after{content:'';position:absolute;z-index:-1;bottom:-2%;left:18%;width:64%;height:7%;border-radius:50%;background:#101d25aa;filter:blur(3px)}
+.city-scene .city-note{position:absolute;z-index:8;left:9px;right:9px;bottom:9px;pointer-events:none;border:1px solid #e4cc8b88;background:#1a363fec;backdrop-filter:blur(6px);padding:10px 12px;border-radius:13px;font-size:.82rem;line-height:1.36;color:#fff7e3;box-shadow:0 3px 16px #112c387f;animation:city-note-enter .24s ease both}
+.city-scene .city-note[hidden]{display:none}
+@keyframes city-note-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.city-toolbar .live-head{margin-bottom:5px}
+.city-toolbar .live-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.city-toolbar .live-actions button{font-size:.78rem;min-height:48px;min-width:0;line-height:1.18;white-space:normal;padding:8px}
+.city-toolbar .live-actions button span:last-child{overflow-wrap:anywhere}
+.city-toolbar .live-actions button[data-hot="home"],.city-toolbar .live-actions button[data-hot="work"]{background:#264a53;color:#fff8e6;border-color:#315862}
+.city-toolbar .live-actions button[data-hot="home"] .glyph,.city-toolbar .live-actions button[data-hot="work"] .glyph{background:#41656a}
+.city-world{container-type:size;isolation:isolate}
+.city-world .city-layer,.city-world .city-touch-ripples,.city-world .city-bus-lights{position:absolute;inset:0;pointer-events:none}
+.city-world .city-layer.fx-channel-off *{animation:none!important}
+.city-world .city-mist{position:absolute;top:7%;left:42%;width:66%;height:20%;background:radial-gradient(ellipse,#bfd2dc25,transparent 68%);filter:blur(10px);animation:city-cloud 15s ease-in-out infinite}
+@keyframes city-cloud{0%,100%{transform:translateX(-10%);opacity:.5}50%{transform:translateX(20%);opacity:.95}}
+.city-world .city-drop{position:absolute;left:var(--x);top:-12%;width:1px;height:25px;opacity:.65;background:linear-gradient(transparent,#e3edf8a6);animation:city-rainfall var(--dur) linear infinite;animation-delay:var(--delay);will-change:transform}
+.city-world .city-drop.near{height:39px;width:1.4px;opacity:.76;filter:blur(.15px)}
+.city-world .city-drop.far{height:22px;opacity:.39}
+@keyframes city-rainfall{from{transform:translate3d(0,0,0) rotate(8deg)}to{transform:translate3d(var(--drift),min(165vw,930px),0) rotate(8deg);transform:translate3d(var(--drift),116cqh,0) rotate(8deg)}}
+.city-rain-ring,.city-touch-ring{position:absolute;left:var(--x);top:var(--y);width:var(--ring-size,17%);aspect-ratio:3.7/1;border:1px solid #e0eff4a6;border-radius:50%;transform:translate(-50%,-50%) scale(.16);opacity:0}
+.city-rain-ring{animation:city-ring 3.9s ease-out infinite;animation-delay:var(--delay)}
+@keyframes city-ring{0%{transform:translate(-50%,-50%) scale(.09);opacity:0}13%{opacity:.84}75%,100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.city-touch-ring{width:23%;border:1.6px solid #edf7ffdb}
+.city-scene.pulsing-ripple .city-touch-ring{animation:city-tap-ring 1.7s ease-out both;animation-delay:var(--delay)}
+@keyframes city-tap-ring{0%{transform:translate(-50%,-50%) scale(.1);opacity:.95}100%{transform:translate(-50%,-50%) scale(1.15);opacity:0}}
+.city-world .city-leaf{position:absolute;top:var(--y);left:var(--x);width:1.5%;height:.65%;border-radius:100% 5% 95% 8%;background:linear-gradient(90deg,#465039,#84926c);border-bottom:1px solid #b3b58f44;transform:rotate(var(--rot));animation:city-leaf-sway var(--dur) ease-in-out infinite;animation-delay:var(--delay);opacity:.85}
+@keyframes city-leaf-sway{0%,100%{transform:translate(0,0) rotate(var(--rot));opacity:.8}50%{transform:translate(6px,3px) rotate(calc(var(--rot) + 22deg));opacity:.55}}
+.city-window{position:absolute;left:var(--x);top:var(--y);width:9%;height:15%;transform:translate(-50%,-50%);background:radial-gradient(ellipse,#ffd89a45,transparent 67%);mix-blend-mode:screen;animation:city-window-light 4.8s ease-in-out infinite;animation-delay:var(--glow-delay)}
+@keyframes city-window-light{0%,100%{opacity:.55}52%{opacity:1}}
+.city-lamp-halo{position:absolute;left:46.7%;top:31.9%;width:23%;height:15%;transform:translate(-50%,-50%);background:radial-gradient(ellipse,#ffe8a678 3%,#ffcc695b 24%,#ffc06c13 48%,transparent 72%);mix-blend-mode:screen;animation:city-lamp-light 3.6s ease-in-out infinite}
+@keyframes city-lamp-light{0%,100%{opacity:.75}54%{opacity:1}}
+.city-lamp-reflection{position:absolute;left:38%;top:60%;width:12%;height:34%;background:radial-gradient(ellipse at 50% 45%,#ffe0a04d,transparent 70%);clip-path:polygon(37% 0,67% 0,94% 96%,7% 100%);mix-blend-mode:screen;animation:city-reflect 5s ease-in-out infinite}
+@keyframes city-reflect{0%,100%{opacity:.4;transform:scaleX(.92)}40%{opacity:.87;transform:scaleX(1.06)}}
+.city-lamp-shade,.city-window-shade{position:absolute;pointer-events:none;opacity:0;transition:opacity .38s}
+.city-lamp-shade{left:43.9%;top:29.5%;width:5.8%;height:5.2%;background:radial-gradient(ellipse,#162a387a 13%,#162a383d 56%,transparent 75%);border-radius:30%}
+.city-window-shade{left:3.7%;top:14%;width:19%;height:20%;background:radial-gradient(ellipse,#24364152,transparent 70%)}
+.city-world .fx-channel-citylight.fx-channel-off~.city-lamp-shade,.city-world .fx-channel-windows.fx-channel-off~.city-window-shade{opacity:1}
+.city-shelter-glass{position:absolute;left:6.8%;top:38.1%;width:29.4%;height:19%;overflow:hidden;clip-path:polygon(4% 0,98% 9%,96% 100%,0 95%);pointer-events:none}
+.city-glass-drop{position:absolute;left:var(--x);top:var(--y);width:1px;height:14%;background:linear-gradient(transparent,#d6e4e6c4);border-radius:70%;opacity:.4;animation:city-glass-stream var(--dur) linear infinite;animation-delay:var(--delay)}
+.city-world .fx-channel-rain.fx-channel-off~.city-shelter-glass .city-glass-drop{animation:none;opacity:0}
+.city-scene.pulsing-glass .city-shelter-glass .city-glass-drop{animation:city-glass-stream .9s linear 2;opacity:.9}
+@keyframes city-glass-stream{0%{transform:translateY(-70%);opacity:0}20%{opacity:.85}100%{transform:translateY(600%);opacity:0}}
+.city-tail{position:absolute;left:var(--x);top:var(--y);width:4.5%;height:3.3%;transform:translate(-50%,-50%);border-radius:100%;background:radial-gradient(ellipse,#ffae85b8,#fa53474b 35%,transparent 70%);mix-blend-mode:screen;animation:city-tail-idle 4s ease-in-out infinite}
+.city-bus-reflection{position:absolute;left:63%;top:51.6%;width:10%;height:7%;background:linear-gradient(90deg,transparent,#f979614d 13%,transparent 27%,transparent 55%,#ff856e4f 74%,transparent 91%);filter:blur(2px);clip-path:polygon(7% 0,94% 0,85% 100%,0 94%);opacity:.5}
+@keyframes city-tail-idle{0%,100%{opacity:.6}48%{opacity:.95}}
+.city-scene.pulsing-bus .city-tail,.city-scene.pulsing-bus .city-bus-reflection{animation:city-taillights 1.9s ease both}
+@keyframes city-taillights{0%,100%{opacity:.5}20%,58%{opacity:1;filter:brightness(1.45) saturate(1.5)}39%,76%{opacity:.66}}
+#world-ambient.city-rain-off .world-speck.rainy{opacity:0;animation:none}
+.no-motion .city-world .city-drop,.no-motion .city-world .city-rain-ring,.no-motion .city-world .city-glass-drop,.no-motion .city-world .city-leaf{display:none}
+.no-motion .city-scene.pulsing-ripple .city-touch-ring:first-child{opacity:.8;transform:translate(-50%,-50%) scale(.8)}
+.no-motion .city-note{animation:none!important}
+@media(prefers-reduced-motion:reduce){
+ .city-world .city-drop,.city-world .city-rain-ring,.city-world .city-glass-drop,.city-world .city-leaf{display:none}
+ .city-scene.pulsing-ripple .city-touch-ring:first-child{opacity:.8;transform:translate(-50%,-50%) scale(.8)}
+}
+@media(max-width:350px){
+ .city-scene .scene-chip{font-size:.64rem;max-width:43%}
+ .city-scene .scene-controls button{font-size:.64rem;padding:6px}
+}
+.city-note .city-profile-link{display:block;width:max-content;max-width:100%;pointer-events:auto;min-height:44px;padding:10px 13px;margin-top:6px;border:1px solid #e5cc8a;border-radius:9px;background:#e5cc8a;color:#1d363e;font-weight:750;text-decoration:none}
+.city-scene .hotpoint[data-hot="linus"].reacting .sprite-art{animation:city-linus-hello .75s ease both!important}
+@keyframes city-linus-hello{0%,100%{transform:rotate(0)}42%{transform:translateY(-3px) rotate(-3deg) scale(1.02)}70%{transform:rotate(1deg)}}
+.no-motion .city-scene .hotpoint[data-hot="linus"].reacting .sprite-art{animation:none!important}
+@media(prefers-reduced-motion:reduce){.city-scene .hotpoint[data-hot="linus"].reacting .sprite-art{animation:none!important}}
+
+/* Location 02 — the illustrated cottage and its own rainy interior. */
+.home-scene .scene-chip{background:#263c40cc;border-color:#dbbc7d90}
+.home-toolbar .live-actions button[data-hot="inside"],.home-toolbar .live-actions button[data-hot="street"],.home-toolbar .live-actions button[data-hot="porch"][aria-label="На ґанок"]{background:#264a53;color:#fff8e6;border-color:#315862}
+.home-toolbar .live-actions button[data-hot="inside"] .glyph,.home-toolbar .live-actions button[data-hot="street"] .glyph,.home-toolbar .live-actions button[data-hot="porch"][aria-label="На ґанок"] .glyph{background:#41656a}
+.home-world{isolation:isolate;container-type:size}
+.home-world .home-layer,.home-world .home-flower-fx,.home-world .home-steam-fx,.home-world .home-touch-fx,.home-world .inside-steam-fx,.home-world .inside-paw-fx{position:absolute;inset:0;pointer-events:none}
+.home-world .home-layer.fx-channel-off *{animation:none!important}
+.home-roof-drop{position:absolute;left:var(--x);top:var(--y);width:1.6px;height:12px;border-radius:70%;background:linear-gradient(transparent,#deedf2b8);opacity:0;animation:home-roof-stream 2.4s linear infinite;animation-delay:var(--delay)}
+@keyframes home-roof-stream{0%,30%{opacity:0;transform:translateY(0)}35%{opacity:.8}100%{opacity:0;transform:translateY(20cqh)}}
+.home-window-glow,.home-porch-halo,.home-path-glow,.inside-ceiling-halo,.inside-floor-glow,.inside-table-halo,.inside-desk-glow{position:absolute;transform:translate(-50%,-50%);mix-blend-mode:screen;pointer-events:none;animation:home-glow 5s ease-in-out infinite}
+.home-window-glow{left:28.5%;top:49.7%;width:30%;height:15%;background:radial-gradient(ellipse,#ffce7749,#f5bd6030 35%,transparent 72%)}
+.home-porch-halo{left:62.9%;top:46.1%;width:24%;height:20%;background:radial-gradient(ellipse,#ffe8a56e,#ffcb6d3a 31%,transparent 70%)}
+.home-path-glow{left:60.1%;top:76%;width:17%;height:37%;background:radial-gradient(ellipse,#ffd28959,transparent 69%);clip-path:polygon(38% 0,66% 0,85% 100%,10% 100%);animation-delay:-2s}
+@keyframes home-glow{0%,100%{opacity:.53}48%{opacity:1}}
+.home-window-shade,.home-porch-shade,.inside-ceiling-shade,.inside-table-shade{position:absolute;pointer-events:none;opacity:0;transition:opacity .35s}
+.home-window-shade{left:18.4%;top:44.4%;width:20.2%;height:10.5%;background:radial-gradient(ellipse,#1c303c87,#233d4757 43%,transparent 74%)}
+.home-porch-shade{left:60.4%;top:44.2%;width:5.5%;height:4.1%;background:radial-gradient(ellipse,#1a29327d,transparent 76%)}
+.home-world .fx-channel-warm.fx-channel-off~.home-window-shade,.home-world .fx-channel-porchlight.fx-channel-off~.home-porch-shade,.inside-world .fx-channel-ceiling.fx-channel-off~.inside-ceiling-shade,.inside-world .fx-channel-lamplight.fx-channel-off~.inside-table-shade{opacity:1}
+.home-flower-drop{position:absolute;left:var(--x);top:var(--y);width:3px;height:5px;background:#e4f4edcc;border-radius:50% 50% 50% 12%;box-shadow:0 0 2px #f4fff0;opacity:0}
+.home-scene.pulsing-petals .home-flower-drop{animation:home-flower-fall 1.4s ease both;animation-delay:var(--delay)}
+@keyframes home-flower-fall{0%{transform:translate(0,0) scale(.5);opacity:0}16%{opacity:.9}72%,100%{transform:translate(var(--drift),35px) scale(.85);opacity:0}}
+.home-steam-wisp{position:absolute;left:var(--x);top:var(--y);width:2%;height:5%;border-radius:45%;background:radial-gradient(ellipse,#fff4d995,transparent 65%);filter:blur(2.4px);opacity:0;transform-origin:center bottom}
+.home-scene.pulsing-porchsteam .home-steam-wisp,.home-scene.pulsing-teasteam .home-steam-wisp{animation:home-steam-up 2.05s ease-out both;animation-delay:var(--delay)}
+@keyframes home-steam-up{0%{transform:translate(-50%,-5%) scale(.35);opacity:0}25%{opacity:.65}60%{transform:translate(-30%,-80%) rotate(8deg) scale(1.3);opacity:.35}100%{transform:translate(-75%,-135%) scale(1.7);opacity:0}}
+.home-scene.pulsing-homeripple .city-touch-ring{animation:city-tap-ring 1.7s ease-out both;animation-delay:var(--delay)}
+.inside-world .inside-rain-pane{position:absolute;top:17.1%;height:26.9%;overflow:hidden;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+.inside-world .inside-rain-pane.pane-left{left:8.3%;width:16.1%}
+.inside-world .inside-rain-pane.pane-right{left:29.1%;width:15%}
+.inside-drop{position:absolute;left:var(--x);top:-6%;width:1px;height:12px;border-radius:70%;background:linear-gradient(transparent,#eaf5fdce);opacity:0;animation:inside-glass-stream var(--dur) linear infinite;animation-delay:var(--delay)}
+@keyframes inside-glass-stream{0%{top:-6%;opacity:0}14%{opacity:.78}90%{opacity:.3}100%{top:104%;opacity:0}}
+.inside-ceiling-halo{left:59.3%;top:8.8%;width:32%;height:26%;background:radial-gradient(ellipse,#ffdf9871,#fadb8350 27%,transparent 72%)}
+.inside-floor-glow{left:58%;top:73%;width:37%;height:23%;background:radial-gradient(ellipse,#ffd88f5c,transparent 68%);animation-delay:-1.5s}
+.inside-table-halo{left:12.2%;top:39.6%;width:28%;height:30%;background:radial-gradient(ellipse,#ffe3a365,#ffcc6f38 35%,transparent 72%);animation-delay:-2s}
+.inside-desk-glow{left:19%;top:50%;width:32%;height:10%;background:radial-gradient(ellipse,#ffdfa262,transparent 73%);animation-delay:-2s}
+.inside-ceiling-shade{left:53%;top:5%;width:13%;height:8.5%;background:radial-gradient(ellipse,#22272c78,#18282c30 45%,transparent 73%)}
+.inside-table-shade{left:5.2%;top:34%;width:14%;height:8%;background:radial-gradient(ellipse,#20292d70,#1f303738 50%,transparent 72%)}
+.home-interior-scene .hotpoint.actor{filter:saturate(.87) brightness(1.03) drop-shadow(3px 5px 4px #1e161c8a);transform:translate(-50%,-96%)}
+.home-interior-scene .hotpoint.actor:after{background:#30231999}
+.home-interior-scene .hotpoint[data-hot="calliope"] .sprite-art{transform-origin:55% 91%;animation:home-cat-idle 4.6s ease-in-out infinite}
+@keyframes home-cat-idle{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-1.5px) rotate(-1deg) scaleX(1.015)}}
+.home-interior-scene .hotpoint[data-hot="calliope"].reacting .sprite-art{animation:home-cat-hello .75s ease both!important}
+@keyframes home-cat-hello{0%,100%{transform:translateY(0)}28%{transform:translateY(-5px) rotate(-4deg)}58%{transform:translateY(-2px) rotate(2deg) scale(1.03)}}
+.home-paw{position:absolute;left:var(--x);top:var(--y);width:3.5%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(var(--angle)) scaleY(.7);opacity:0;color:#553626;filter:drop-shadow(0 1px 1px #edc68e7a)}
+.home-paw b,.home-paw em{position:absolute;display:block;background:currentColor;border-radius:50%;width:23%;height:29%}
+.home-paw b:nth-child(1){left:3%;top:26%;transform:rotate(-22deg)}
+.home-paw b:nth-child(2){left:25%;top:6%}
+.home-paw b:nth-child(3){left:52%;top:6%}
+.home-paw b:nth-child(4){left:75%;top:26%;transform:rotate(22deg)}
+.home-paw em{left:25%;top:44%;width:56%;height:49%;border-radius:58% 58% 40% 40%}
+.home-interior-scene.pulsing-paw .home-paw{animation:home-paw-arrive 2s ease both;animation-delay:var(--delay)}
+@keyframes home-paw-arrive{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--angle)) scale(.4,.3)}17%,60%{opacity:.87;transform:translate(-50%,-50%) rotate(var(--angle)) scale(1,.7)}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--angle)) scale(1,.7)}}
+.no-motion .home-world .home-roof-drop,.no-motion .home-world .inside-drop{display:none}
+.no-motion .home-interior-scene .hotpoint[data-hot="calliope"] .sprite-art,.no-motion .home-interior-scene .hotpoint[data-hot="calliope"].reacting .sprite-art{animation:none!important}
+.no-motion .home-scene.pulsing-homeripple .city-touch-ring:first-child{opacity:.8;transform:translate(-50%,-50%) scale(.8)}
+.no-motion .home-interior-scene.pulsing-paw .home-paw{opacity:.75}
+@media(prefers-reduced-motion:reduce){
+ .home-world .home-roof-drop,.home-world .inside-drop{display:none}
+ .home-interior-scene .hotpoint[data-hot="calliope"] .sprite-art,.home-interior-scene .hotpoint[data-hot="calliope"].reacting .sprite-art{animation:none!important}
+ .home-scene.pulsing-homeripple .city-touch-ring:first-child{opacity:.8;transform:translate(-50%,-50%) scale(.8)}
+ .home-interior-scene.pulsing-paw .home-paw{opacity:.75}
+}
+
+/* Location 03 — restrained institutional light and a separate inspection visit. */
+.office-world{isolation:isolate;container-type:size}
+.office-world .office-layer,.office-keyboard,.office-plant-fx,.board-lights{position:absolute;inset:0;pointer-events:none}
+.office-world .fx-channel-off *{animation:none!important}
+.office-pane{position:absolute;overflow:hidden;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+.office-world .inside-drop{opacity:.35;filter:blur(.1px)}
+.office-world .office-screen,.office-world .office-halo,.office-world .office-screen-shade,.office-world .office-lamp-shade,.office-world .visit-lamp-shade,.office-key,.office-leaf,.board-dot{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);transform:translate(-50%,-50%);pointer-events:none}
+.office-screen{border-radius:18%;overflow:hidden;background:linear-gradient(180deg,#b5dcac19,#c4f3b536);box-shadow:inset 0 0 7px #b0f4ae4d;mix-blend-mode:screen;opacity:.72}
+.office-screen:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 15%,#d9ffd53d 49%,transparent 80%);animation:screen-scan 3.6s linear infinite;animation-delay:var(--delay)}
+@keyframes screen-scan{from{transform:translateY(-110%)}to{transform:translateY(110%)}}
+.office-halo{border-radius:50%;mix-blend-mode:screen;background:radial-gradient(ellipse,#fff2d84f,#ffe4b52f 35%,transparent 70%);animation:home-glow 6s ease-in-out infinite;animation-delay:var(--delay)}
+.office-halo.desk-warm{background:radial-gradient(ellipse,#ffcc7975,#f7c47b35 34%,transparent 73%)}
+.office-screen-shade,.office-lamp-shade,.visit-lamp-shade{opacity:0;border-radius:18%;background:#17252299;transition:opacity .3s}
+.office-lamp-shade,.visit-lamp-shade{border-radius:50%;background:radial-gradient(ellipse,#252c2ba3,transparent 72%)}
+.office-world .fx-channel-monitor.fx-channel-off~.office-screen-shade,.office-world .fx-channel-officedesk.fx-channel-off~.office-lamp-shade,.office-world .fx-channel-visitlamp.fx-channel-off~.visit-lamp-shade{opacity:1}
+.office-key{background:#d8f2bc;border-radius:2px;opacity:0;box-shadow:0 0 4px #bce1a1}
+.office-scene.pulsing-typing .office-key{animation:office-key-press 1.1s ease both;animation-delay:calc(var(--delay) * -.22)}
+@keyframes office-key-press{0%,100%{opacity:0}23%{opacity:.83}43%{opacity:.2}67%{opacity:.8}}
+.office-leaf{background:radial-gradient(ellipse,#a5c76b80,transparent 72%);border-radius:54% 6% 56% 6%;opacity:0}
+.office-scene.pulsing-plant .office-leaf{animation:office-leaf-sway 1.8s ease both;animation-delay:calc(var(--delay) * -.25)}
+@keyframes office-leaf-sway{0%,100%{opacity:0;transform:translate(-50%,-50%) rotate(0)}25%,75%{opacity:.8;transform:translate(-63%,-45%) rotate(-20deg)}50%{opacity:.53;transform:translate(-42%,-47%) rotate(14deg)}}
+.board-light-beam{position:absolute;left:23%;top:6%;height:66%;width:54%;clip-path:polygon(46% 0,54% 0,89% 100%,11% 100%);background:linear-gradient(180deg,#ffe2a751,#ffdb952b 50%,#ffe3a733);mix-blend-mode:screen;animation:home-glow 7s ease-in-out infinite}
+.board-floor-glow{position:absolute;left:20%;top:68.6%;width:60%;height:5%;border-radius:50%;background:radial-gradient(ellipse,#ffdd925c,#ffd48531 48%,transparent 75%);mix-blend-mode:screen;animation:home-glow 7s ease-in-out infinite}
+.board-shade{position:absolute;top:4%;left:24%;width:52%;height:69%;background:linear-gradient(180deg,#0e16283d,#0e162857);clip-path:polygon(49% 0,51% 0,88% 100%,12% 100%);opacity:0}
+.office-world .fx-channel-spotlight.fx-channel-off~.board-shade{opacity:1}
+.board-dot{border-radius:50%;background:#ffe7a6;box-shadow:0 0 9px 3px #fbd58e;opacity:0}
+.office-scene.pulsing-boardpath .board-dot{animation:board-dot-flash .8s ease both;animation-delay:calc(var(--delay) * -.37)}
+@keyframes board-dot-flash{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.7)}38%{opacity:.95;transform:translate(-50%,-50%) scale(1.15)}}
+.office-scene .scene-chip,.office-scene .scene-controls button{background:#242f38e8;border-color:#c8cbd48a}
+.office-scene .city-pin .hot-icon{background:#313e49d9;border-color:#d4dbe2cc;color:#e9eef5}
+.office-scene .city-pin[aria-pressed="true"] .hot-icon{background:#6a806d;color:#fcfff2;box-shadow:0 0 0 2px #c2d6bf85}
+.office-scene .city-note{background:#26343fec;border-color:#cbd8df99}
+.office-scene .hotpoint.actor{filter:brightness(.89) saturate(.78) drop-shadow(2px 4px 3px #162331be)}
+.office-toolbar .live-actions button[data-hot="meeting"],.office-toolbar .live-actions button[data-hot="visit"],.office-toolbar .live-actions button[data-hot="back"]{background:#334451;border-color:#4d6572;color:#fff8e9}
+.office-toolbar .live-actions button[data-hot="meeting"] .glyph,.office-toolbar .live-actions button[data-hot="visit"] .glyph,.office-toolbar .live-actions button[data-hot="back"] .glyph{background:#506675}
+.no-motion .office-world .inside-drop,.no-motion .office-dust{display:none}
+.no-motion .office-scene.pulsing-typing .office-key,.no-motion .office-scene.pulsing-boardpath .board-dot,.no-motion .office-scene.pulsing-plant .office-leaf{opacity:.7}
+@media(prefers-reduced-motion:reduce){.office-world .inside-drop,.office-dust{display:none}.office-scene.pulsing-typing .office-key,.office-scene.pulsing-boardpath .board-dot,.office-scene.pulsing-plant .office-leaf{opacity:.7}}
+
+/* Location 04 — sunny coastline. Scene-local effects are clipped to geography. */
+.scene.coast-scene{container-type:inline-size;background:#98d9e1}
+.scene.station-scene{aspect-ratio:3/4!important}
+.coast-scene .scene-chip,.coast-scene .scene-controls button{background:#21545be8;border-color:#cbe9dcaa}
+.coast-scene .city-pin .hot-icon{background:#21565cdb;color:#f6f6d8;border-color:#e3f3e3}
+.coast-scene .city-pin[aria-pressed="true"] .hot-icon{background:#b69a52e8;color:#fffbe8;box-shadow:0 0 0 2px #faf5cd8a,0 0 11px #ffe8a3a1}
+.coast-scene .city-note{background:#1e4a51ed;border-color:#d5e4c9df}
+.coast-scene .hotpoint.actor{filter:saturate(.95) brightness(1.035) drop-shadow(2px 4px 3px #233d3980)}
+.coast-toolbar .live-actions button[data-hot="pier"],.coast-toolbar .live-actions button[data-hot="beach"],.coast-toolbar .live-actions button[data-hot="island"],.coast-toolbar .live-actions button[data-hot="station"]{background:#27616a;color:#fffbea;border-color:#527f7f}
+.coast-toolbar .live-actions button[data-hot="pier"] .glyph,.coast-toolbar .live-actions button[data-hot="beach"] .glyph,.coast-toolbar .live-actions button[data-hot="island"] .glyph,.coast-toolbar .live-actions button[data-hot="station"] .glyph{background:#467f85}
+.coast-world{isolation:isolate}
+.coast-layer,.coast-phone-fx,.ferry-wake,.coast-foam-fx,.coast-footprints{position:absolute;inset:0;pointer-events:none}
+.coast-world .fx-channel-off *{animation:none!important}
+.station-sea-clip{clip-path:polygon(0 37.8%,49% 38%,49% 42%,0 43.1%)}
+.pier-water-clip{clip-path:polygon(0 25.2%,72% 24.7%,69% 32%,77% 40%,100% 43%,100% 54%,78% 57%,73% 53%,42% 39%,13% 41%,12% 57%,37% 66%,31% 69%,0 71%)}
+.bay-water-clip{clip-path:polygon(0 43%,14% 46%,22% 45%,34% 39%,52% 39%,54% 32.7%,100% 36.4%,100% 71.4%,79% 66%,62% 60%,43% 55%,25% 50%,0 48%)}
+.coast-glint,.coast-wave,.coast-petal,.coast-phone-ring,.coast-wake,.coast-footprint{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);transform:translate(-50%,-50%);pointer-events:none}
+.coast-glint{background:#f8fff1ba;border-radius:50%;box-shadow:0 0 4px #e6fff6a6;mix-blend-mode:screen;animation:coast-twinkle var(--dur) ease-in-out infinite;animation-delay:var(--delay)}
+@keyframes coast-twinkle{0%,100%{opacity:0;transform:translate(-50%,-50%) scaleX(.3)}47%{opacity:.86;transform:translate(-50%,-50%) scaleX(1.15)}}
+.coast-wave{border-top:1.5px solid #e8fff7a0;border-radius:50%;opacity:0;animation:coast-wave-drift var(--dur) ease-in-out infinite;animation-delay:var(--delay)}
+@keyframes coast-wave-drift{0%,100%{opacity:0;transform:translate(-70%,-95%) scaleX(.65)}38%{opacity:.67}73%{opacity:.35;transform:translate(-31%,40%) scaleX(1.05)}}
+.station-sun-beam{position:absolute;left:0;top:3%;width:69%;height:62%;background:linear-gradient(125deg,#fff6c158,transparent 56%);clip-path:polygon(0 0,18% 4%,100% 100%,77% 100%);mix-blend-mode:screen;animation:home-glow 7s ease-in-out infinite}
+.station-sun-floor{position:absolute;inset:57% 0 0;background:radial-gradient(ellipse at 24% 30%,#fff2b55e,transparent 68%);mix-blend-mode:screen;animation:home-glow 8s ease-in-out infinite}
+.coast-petal{background:#f7f4d7;border-radius:70% 10% 75% 15%;box-shadow:0 1px 2px #5e6f3b59;opacity:0;animation:coast-petal-fall var(--dur) linear infinite;animation-delay:var(--delay)}
+@keyframes coast-petal-fall{0%{opacity:0;transform:translate(0,-4cqw) rotate(0deg)}16%{opacity:.9}80%{opacity:.63}100%{opacity:0;transform:translate(var(--drift),37cqw) rotate(265deg)}}
+.coast-phone-ring{border:2px solid #fff1bb;border-radius:50%;box-shadow:0 0 9px #ffcb4c80;opacity:0}
+.coast-scene.pulsing-stationring .coast-phone-ring{animation:coast-ring 1.4s ease-out both;animation-delay:var(--start)}
+@keyframes coast-ring{0%{opacity:0;transform:translate(-50%,-50%) scale(.25)}19%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}
+.station-rail-glint{position:absolute;top:46.8%;left:38%;width:2px;height:36%;transform-origin:top;background:linear-gradient(transparent 0%,#fff5be 45%,transparent 75%);opacity:0;transform:rotate(40deg);border-radius:80%}
+.station-rail-glint.rail-right{left:43%;top:47%;height:35%;transform:rotate(47deg)}
+.coast-scene.pulsing-railglint .station-rail-glint{animation:rail-flash 1.6s ease-in-out both}
+@keyframes rail-flash{0%,100%{opacity:0;filter:brightness(.7)}40%{opacity:.9;filter:brightness(1.5)}}
+.pier-lantern-glow{position:absolute;left:70.8%;top:35%;width:24%;height:16%;border-radius:50%;background:radial-gradient(ellipse,#fff2ae81,#ffc7633b 30%,transparent 70%);mix-blend-mode:screen;animation:home-glow 4s ease-in-out infinite}
+.pier-rope{position:absolute;left:33.1%;top:57.5%;width:13%;height:4%;border-bottom:3px solid #dfc59b;border-radius:50%;transform:rotate(-20deg);opacity:0;filter:drop-shadow(0 2px 1px #4b4338)}
+.coast-scene.pulsing-coastrope .pier-rope{animation:coast-rope-tug 1.75s ease both}
+@keyframes coast-rope-tug{0%,100%{opacity:0;transform:rotate(-20deg)}23%,75%{opacity:.9}45%{opacity:.95;transform:rotate(-15deg) scaleY(.3)}}
+.coast-wake{border-top:2px solid #f0fff1b5;border-radius:50%;opacity:0}
+.coast-scene.pulsing-coastsail .coast-wake{animation:wake-spread 1.8s ease-out both;animation-delay:var(--start)}
+@keyframes wake-spread{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:.95}100%{opacity:0;transform:translate(-50%,65%) scale(1.25)}}
+.coast-scene .hotpoint[data-channel="coastsail"].burst .sprite-art{animation:coast-sail-trip 2.45s ease-in-out both!important}
+@keyframes coast-sail-trip{0%,100%{transform:translate(0,0) rotate(0)}40%{transform:translate(-13cqw,-5cqw) rotate(-3deg)}70%{transform:translate(-7cqw,-3cqw) rotate(1deg)}}
+.coast-scene .hotpoint[data-channel="coastfly"].burst .sprite-art{animation:coast-gull-trip 2.4s ease-in-out both!important}
+@keyframes coast-gull-trip{0%,100%{transform:translate(0,0) rotate(-3deg)}23%{transform:translate(-22cqw,-7cqw) rotate(-7deg) scale(.85)}55%{transform:translate(-57cqw,9cqw) rotate(4deg) scale(.75)}79%{transform:translate(-25cqw,13cqw) rotate(6deg) scale(.93)}}
+.coast-foam-line{position:absolute;left:-6%;top:43%;width:115%;height:21%;border-bottom:3px solid #f2fff2bc;border-radius:0 0 75% 50%;transform:rotate(11deg);opacity:0;filter:drop-shadow(0 1px 2px #e6ffff80)}
+.coast-foam-line.foam-second{top:44%;height:22%;border-bottom-width:1.5px}
+.idle-foam{animation:shore-foam 5.4s ease-in-out infinite}
+.coast-scene.pulsing-coastfoam .coast-foam-fx .coast-foam-line{animation:shore-foam 2.15s ease both}
+.coast-scene.pulsing-coastfoam .coast-foam-fx .foam-second{animation-delay:.25s}
+@keyframes shore-foam{0%,100%{opacity:0;transform:translateY(-2cqw) rotate(11deg)}38%{opacity:.8;transform:translateY(1cqw) rotate(11deg)}65%{opacity:.5;transform:translateY(2.1cqw) rotate(11deg)}}
+.coast-footprint{background:radial-gradient(ellipse at 48% 75%,#a67c4baf 0 25%,transparent 38%),radial-gradient(ellipse at 46% 31%,#a67c4b9d 0 31%,transparent 43%);border-radius:40%;opacity:0;transform:translate(-50%,-50%) rotate(var(--angle))}
+.coast-scene.pulsing-coaststeps .coast-footprint{animation:coast-step 1.5s ease both;animation-delay:var(--start)}
+@keyframes coast-step{0%,100%{opacity:0}14%,72%{opacity:.9}}
+.no-motion .coast-petal,.no-motion .coast-wave{display:none}
+.no-motion .coast-scene.pulsing-coaststeps .coast-footprint,.no-motion .coast-scene.pulsing-stationring .coast-phone-ring:first-child,.no-motion .coast-scene.pulsing-coastfoam .coast-foam-line,.no-motion .coast-scene.pulsing-coastrope .pier-rope,.no-motion .coast-scene.pulsing-railglint .station-rail-glint,.no-motion .coast-scene.pulsing-coastsail .coast-wake{opacity:.7}
+@media(prefers-reduced-motion:reduce){.coast-petal,.coast-wave{display:none}.coast-scene .hotpoint[data-channel="coastsail"].burst .sprite-art,.coast-scene .hotpoint[data-channel="coastfly"].burst .sprite-art{animation:none!important}.coast-scene.pulsing-coaststeps .coast-footprint,.coast-scene.pulsing-stationring .coast-phone-ring:first-child,.coast-scene.pulsing-coastfoam .coast-foam-line,.coast-scene.pulsing-coastrope .pier-rope,.coast-scene.pulsing-railglint .station-rail-glint,.coast-scene.pulsing-coastsail .coast-wake{opacity:.7}}
+.no-motion .coast-scene .hotpoint[data-channel="coastsail"].burst .sprite-art,.no-motion .coast-scene .hotpoint[data-channel="coastfly"].burst .sprite-art{animation:none!important}
+
+/* Location 05 — a living illustrated atlas with a compact destination dock. */
+.island-map{container-type:inline-size}
+.island-map .map-world-fx{z-index:2;overflow:hidden}
+.island-map .map-sea-mask,.island-map .map-trail{position:absolute;inset:0;pointer-events:none}
+.map-water-glint{position:absolute;left:var(--mx);top:var(--my);width:5%;height:.32%;border-radius:50%;background:linear-gradient(90deg,transparent,#eefcf8bd,transparent);opacity:0;animation:map-water-shimmer var(--dur) ease-in-out infinite;animation-delay:var(--delay)}
+@keyframes map-water-shimmer{0%,100%{opacity:0;transform:translateX(-15%) scaleX(.45)}45%{opacity:.8;transform:translateX(18%) scaleX(1.15)}}
+.map-trail-dot{position:absolute;left:var(--mx);top:var(--my);width:2%;aspect-ratio:1;border:1px solid #fff4cf;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 8px 2px #ffd98e94;background:#fff3bc;animation:map-trail-breathe 2.8s ease-in-out infinite;animation-delay:calc(var(--step)*.11s)}
+@keyframes map-trail-breathe{0%,100%{opacity:.62}50%{opacity:1;box-shadow:0 0 11px 4px #fff7b3bb}}
+.island-map .pin{max-width:47%;min-height:44px;font-size:.72rem;line-height:1.08;padding:7px 9px;white-space:normal;text-align:left;z-index:5}
+.island-map .pin i{flex-shrink:0}
+.island-map .map-live-button{z-index:4;width:44px;height:44px;background:transparent}
+.map-lantern span{display:grid;place-items:center;width:28px;height:28px;border:1px solid #fff1b5;border-radius:50%;background:#30513dd9;color:#ffe5a9;box-shadow:0 0 12px #ffdf91aa}
+.map-lantern i{position:absolute;inset:-36%;border-radius:50%;background:radial-gradient(ellipse,#ffed9ea0,transparent 67%);opacity:0;pointer-events:none}
+.map-lantern.map-burst i{animation:map-lantern-pulse 2.35s ease both}
+@keyframes map-lantern-pulse{0%,100%{opacity:0;transform:scale(.45)}30%,66%{opacity:1;transform:scale(1.45)}}
+.island-map .map-gull.map-burst img{animation:island-map-fly 2.4s ease-in-out both}
+@keyframes island-map-fly{0%,100%{transform:translate(0,0) rotate(0)}35%{transform:translate(-62cqw,12cqw) rotate(-8deg) scale(.85)}68%{transform:translate(-43cqw,30cqw) rotate(5deg)}}
+.island-map .map-butterfly.map-burst img{animation:island-map-flutter 2.4s ease-in-out both}
+@keyframes island-map-flutter{0%,100%{transform:translate(0,0) rotate(0)}28%{transform:translate(25cqw,-10cqw) rotate(15deg) scaleX(.7)}60%{transform:translate(49cqw,10cqw) rotate(-16deg)}80%{transform:translate(17cqw,14cqw) rotate(18deg) scaleX(.85)}}
+.map-arrival.selected{position:absolute;left:8px;right:8px;bottom:8px;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 11px;border:1px solid #ecdfbda8;border-radius:15px;background:#234c50eb;color:#fffcee;backdrop-filter:blur(7px);box-shadow:0 3px 12px #123a40a5}
+.map-arrival h2{font-size:1.08rem;color:#fff9dc;margin:0;line-height:1.1}
+.map-arrival small{display:block;font-size:.68rem;line-height:1.25;margin-top:4px;color:#e3eadd}
+.map-arrival .btn{flex-shrink:0;min-height:44px;padding:9px 12px;color:#244b48;background:#f5ddb1;border-color:#ead4a2;font-size:.78rem;white-space:nowrap}
+.island-map-controls{display:grid;grid-template-columns:1fr 1fr 44px;gap:6px;margin:9px 3px 0}
+.island-map-controls button{border:1px solid #bccfc3;border-radius:12px;background:#f6f4e5;color:#2a5351;font-weight:750;min-height:44px;font-size:.79rem;padding:7px 5px}
+.island-map-controls button[aria-pressed="true"]{background:#dbe9d7;border-color:#8ca99b}
+.island-map .fx-channel-off{opacity:0!important}
+.island-map .fx-channel-off *{animation:none!important}
+.no-motion .island-map .map-live-button img,.no-motion .island-map .map-lantern i{animation:none!important}
+.no-motion .island-map .map-lantern.map-burst i{opacity:.8}
+@media(prefers-reduced-motion:reduce){.island-map .map-live-button img,.island-map .map-lantern i{animation:none!important}.island-map .map-lantern.map-burst i{opacity:.8}}
+@media(max-width:390px){.island-map .pin{font-size:.65rem;padding:6px 7px;gap:4px}.map-arrival h2{font-size:.96rem}.map-arrival small{font-size:.63rem}}
+@media(min-width:800px){.map.island-map{width:min(100%,506px);max-height:none;aspect-ratio:2/3}}
+/* Arthur's house and Talia's garden — effects follow the illustrated objects. */
+.scene.island-scene{container-type:inline-size;background:#c0d8b9}
+.island-scene .scene-chip,.island-scene .scene-controls button{background:#30553de8;border-color:#e9e6bc99}
+.island-scene .city-pin .hot-icon{background:#315939d9;border-color:#e8f2bb;color:#fff7dc}
+.island-scene .city-pin[aria-pressed="true"] .hot-icon{background:#b49349ed;box-shadow:0 0 0 2px #f9f2bc85,0 0 12px #ebd99c99}
+.island-scene .city-note{background:#2e533fec;border-color:#dfedc9bd}
+.island-scene .hotpoint.actor{filter:brightness(1.02) saturate(.95) drop-shadow(2px 4px 3px #2c3d2580)}
+.island-toolbar .live-actions button[data-hot="map"],.island-toolbar .live-actions button[data-hot="house"],.island-toolbar .live-actions button[data-hot="garden"],.island-toolbar .live-actions button[data-hot="foyer"],.island-toolbar .live-actions button[data-hot="locked-entry"]{background:#355d44;color:#fff9e6;border-color:#70906a}
+.island-toolbar .live-actions button[data-hot="map"] .glyph,.island-toolbar .live-actions button[data-hot="house"] .glyph,.island-toolbar .live-actions button[data-hot="garden"] .glyph,.island-toolbar .live-actions button[data-hot="foyer"] .glyph,.island-toolbar .live-actions button[data-hot="locked-entry"] .glyph{background:#668e61}
+.island-world{isolation:isolate}
+.island-layer,.island-petal-fx,.house-trail-fx,.house-paw-fx,.garden-apple-fx,.garden-water-fx,.garden-bloom-fx{position:absolute;inset:0;pointer-events:none}
+.island-world .fx-channel-off *{animation:none!important}
+.island-window-glow,.island-window-shade,.island-lantern-halo,.island-leaf,.island-petal,.house-path-dot,.garden-apple-glow,.garden-drop{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);transform:translate(-50%,-50%);pointer-events:none}
+.island-window-glow{border-radius:20%;background:radial-gradient(ellipse,#ffd0736b,#ffc66b25 56%,transparent 76%);mix-blend-mode:screen;animation:home-glow 5s ease-in-out infinite;animation-delay:var(--delay)}
+.island-window-shade{background:radial-gradient(ellipse,#303e3066,transparent 74%);border-radius:18%;opacity:0;transition:opacity .3s}
+.island-world .fx-channel-housewindows.fx-channel-off~.island-window-shade{opacity:1}
+.island-sun-rays{position:absolute;left:0;top:0;width:84%;height:71%;background:linear-gradient(132deg,#fff5a951,transparent 67%);clip-path:polygon(0 0,12% 0,100% 100%,59% 100%);mix-blend-mode:screen;animation:home-glow 8s ease-in-out infinite}
+.house-sun-floor,.garden-sun-floor{position:absolute;left:17%;right:0;bottom:0;height:40%;background:radial-gradient(ellipse at 60% 72%,#fff0a83c,transparent 64%);mix-blend-mode:screen;animation:home-glow 6.5s ease-in-out infinite}
+.island-leaf{border-radius:68% 9% 70% 12%;background:linear-gradient(135deg,#afc753,#5e8b42);opacity:0;box-shadow:0 1px 2px #344f356b;animation:island-leaf-fall var(--dur) linear infinite;animation-delay:var(--delay)}
+@keyframes island-leaf-fall{0%{opacity:0;transform:translate(-50%,-50%) rotate(-20deg)}18%{opacity:.8}78%{opacity:.6}100%{opacity:0;transform:translate(var(--drift),50cqw) rotate(220deg)}}
+.island-petal{border-radius:65% 20% 65% 15%;background:#f0bfe2;opacity:0;box-shadow:0 1px 2px #78476655}
+.island-scene.pulsing-housepetals .island-petal{animation:island-petal-flight 1.7s ease both;animation-delay:var(--start)}
+@keyframes island-petal-flight{0%{opacity:0;transform:translate(-50%,-50%) rotate(0)}20%{opacity:.88}100%{opacity:0;transform:translate(var(--drift),-14cqw) rotate(180deg)}}
+.house-path-dot{border-radius:50%;background:#fff5c2;box-shadow:0 0 10px 3px #ffdbc0a5;opacity:0}
+.island-scene.pulsing-housetrail .house-path-dot{animation:house-path-light 1.1s ease both;animation-delay:var(--start)}
+@keyframes house-path-light{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.55)}35%,60%{opacity:.94;transform:translate(-50%,-50%) scale(1.2)}}
+.island-scene.pulsing-paw .island-paw{animation:home-paw-arrive 1.5s ease both;animation-delay:var(--start)}
+.island-scene .hotpoint[data-channel="islandflutter"].burst .sprite-art{animation:island-flutter-trip 2.4s ease-in-out both!important}
+.island-scene[data-live-scene="garden"] .hotpoint[data-channel="islandflutter"].burst .sprite-art{animation:island-flutter-back 2.4s ease-in-out both!important}
+@keyframes island-flutter-trip{0%,100%{transform:translate(0,0)}25%{transform:translate(22cqw,-17cqw) rotate(22deg) scaleX(.7)}55%{transform:translate(62cqw,-5cqw) rotate(-12deg)}80%{transform:translate(24cqw,8cqw) rotate(12deg) scaleX(.85)}}
+@keyframes island-flutter-back{0%,100%{transform:translate(0,0)}25%{transform:translate(-23cqw,-13cqw) rotate(-20deg) scaleX(.75)}55%{transform:translate(-65cqw,12cqw) rotate(12deg)}80%{transform:translate(-30cqw,20cqw) rotate(-12deg) scaleX(.8)}}
+.island-lantern-halo{border-radius:50%;background:radial-gradient(ellipse,#ffe587ac,#ffc95b37 37%,transparent 73%);mix-blend-mode:screen;animation:home-glow 4s ease-in-out infinite;animation-delay:var(--delay)}
+.garden-apple-glow{border-radius:50%;background:radial-gradient(ellipse at 37% 27%,#fff0a18a,#e5a24d4d 35%,transparent 70%);opacity:0}
+.island-scene.pulsing-gardenapple .garden-apple-glow{animation:garden-apple-flash 1.8s ease both;animation-delay:calc(var(--delay)*-.15)}
+@keyframes garden-apple-flash{0%,100%{opacity:0}30%,75%{opacity:1;transform:translate(-50%,-50%) rotate(7deg) scale(1.1)}}
+.garden-drop{border-radius:50%;background:linear-gradient(#ddf9ff,#90cce6);opacity:0}
+.island-scene.pulsing-gardenwater .garden-drop{animation:garden-water-pour 1s ease-in both;animation-delay:var(--start)}
+@keyframes garden-water-pour{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}18%{opacity:.93}94%{opacity:.75}100%{opacity:0;transform:translate(var(--drift),17cqw) scale(.35)}}
+.garden-sprout{position:absolute;left:var(--x);top:var(--y);width:8%;height:auto;transform:translate(-50%,-90%) scale(.1);transform-origin:50% 95%;opacity:0}
+.garden-sprout img{width:100%;height:auto;display:block}
+.island-scene.pulsing-bloom .garden-sprout,.island-scene.pulsing-gardenbloom .garden-sprout{animation:garden-sprout-rise 1.8s ease both;animation-delay:var(--start)}
+@keyframes garden-sprout-rise{0%{opacity:0;transform:translate(-50%,-90%) scale(.1)}30%,72%{opacity:1;transform:translate(-50%,-90%) scale(1)}100%{opacity:0;transform:translate(-50%,-90%) scale(.8)}}
+.no-motion .island-leaf{display:none}
+.no-motion .island-scene .hotpoint[data-channel="islandflutter"].burst .sprite-art{animation:none!important}
+.no-motion .island-scene.pulsing-paw .island-paw,.no-motion .island-scene.pulsing-housetrail .house-path-dot,.no-motion .island-scene.pulsing-housepetals .island-petal,.no-motion .island-scene.pulsing-gardenapple .garden-apple-glow,.no-motion .island-scene.pulsing-gardenwater .garden-drop{opacity:.77}
+.no-motion .island-scene.pulsing-bloom .garden-sprout,.no-motion .island-scene.pulsing-gardenbloom .garden-sprout{opacity:1;transform:translate(-50%,-90%) scale(1)}
+@media(prefers-reduced-motion:reduce){.island-leaf{display:none}.island-scene .hotpoint[data-channel="islandflutter"].burst .sprite-art{animation:none!important}.island-scene.pulsing-paw .island-paw,.island-scene.pulsing-housetrail .house-path-dot,.island-scene.pulsing-housepetals .island-petal,.island-scene.pulsing-gardenapple .garden-apple-glow,.island-scene.pulsing-gardenwater .garden-drop{opacity:.77}.island-scene.pulsing-bloom .garden-sprout,.island-scene.pulsing-gardenbloom .garden-sprout{opacity:1;transform:translate(-50%,-90%) scale(1)}}
+
+/* Location 06 — three independently navigable interior spaces. */
+.entry-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#e8e4cd;border:1px solid #cbb995;border-radius:15px;padding:6px;max-width:540px;margin:0 auto 14px}
+.entry-nav a{display:grid;place-items:center;padding:10px 5px;min-height:44px;color:#4d543d;border-radius:10px;font-size:.79rem;font-weight:750;text-decoration:none;text-align:center;line-height:1.18}
+.entry-nav a.active{background:#4a5e46;color:#fff8e7;box-shadow:0 2px 0 #ad986e}
+.scene.entry-scene{container-type:inline-size;background:#c3a47e}
+.entry-scene .scene-chip,.entry-scene .scene-controls button{background:#62462de8;border-color:#f3e2b6b0;color:#fff9e6}
+.entry-scene .city-pin .hot-icon{background:#6a4c2fdb;border-color:#f1dbab;color:#fff8de}
+.entry-scene .city-pin[aria-pressed="true"] .hot-icon{background:#ad8843e8;border-color:#fff2cb;box-shadow:0 0 0 2px #f7d98a5c,0 0 12px #ebc477aa}
+.entry-scene .city-note{background:#514330ec;border-color:#f3daa4bb}
+.entry-scene .city-note .city-profile-link{background:#efce94;color:#423622}
+.entry-scene .hotpoint.actor{filter:brightness(1.025) saturate(.97) drop-shadow(2px 4px 3px #49342492)}
+.entry-toolbar .live-actions button:is([data-hot="foyer"],[data-hot="hall"],[data-hot="entrance"],[data-hot="living"],[data-hot="kitchen"],[data-hot="outside"],[data-hot="class"],[data-hot="study"],[data-hot="tower"],[data-hot="locked-class"]){background:#68523a;color:#fff9e8;border-color:#93764d}
+.entry-toolbar .live-actions button:is([data-hot="foyer"],[data-hot="hall"],[data-hot="entrance"],[data-hot="living"],[data-hot="kitchen"],[data-hot="outside"],[data-hot="class"],[data-hot="study"],[data-hot="tower"],[data-hot="locked-class"]) .glyph{background:#8e714a}
+.entry-toolbar .live-actions button:is([data-hot="locked-class"]){background:#eee6d6;color:#79694d;border-color:#cabb9c}
+.entry-world{isolation:isolate}
+.entry-layer,.entry-leaf-fx,.entry-knock-fx,.entry-bell-fx,.entry-flower-fx,.entry-paw-fx,.entry-trail-fx{position:absolute;inset:0;pointer-events:none}
+.entry-world .fx-channel-off *{animation:none!important}
+.entry-glow,.entry-crystal,.entry-dust,.entry-leaf-shine,.entry-ring,.entry-petal,.hall-trail-dot{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);transform:translate(-50%,-50%);pointer-events:none}
+.entry-glow{border-radius:50%;background:radial-gradient(ellipse,#ffedaa72,#ffd27b34 34%,transparent 73%);mix-blend-mode:screen;animation:home-glow 6s ease-in-out infinite;animation-delay:var(--delay)}
+.entry-crystal{background:#fffcea;clip-path:polygon(50% 0,61% 38%,100% 50%,62% 61%,50% 100%,39% 62%,0 50%,38% 38%);opacity:0;filter:drop-shadow(0 0 5px #fff2bc);animation:entry-crystal-twinkle 3.7s ease-in-out infinite;animation-delay:var(--delay)}
+@keyframes entry-crystal-twinkle{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.2)}37%{opacity:.94;transform:translate(-50%,-50%) scale(1.15)}63%{opacity:.2;transform:translate(-50%,-50%) scale(.72)}}
+.entry-window-ray{position:absolute;mix-blend-mode:screen;pointer-events:none;opacity:.3;background:linear-gradient(145deg,#fff5c276,transparent 75%);animation:entry-sun-drift 7s ease-in-out infinite}
+.entry-window-ray.entry-sun{top:21%;left:26%;width:41%;height:55%;clip-path:polygon(0 0,34% 0,100% 100%,62% 100%)}
+.entry-window-ray.foyer-sun{top:19%;left:0%;width:65%;height:62%;clip-path:polygon(0 0,23% 0,100% 100%,44% 100%)}
+.entry-window-ray.hall-sun{top:16%;left:0%;width:47%;height:76%;clip-path:polygon(0 0,25% 0,100% 100%,67% 100%)}
+.entry-floor-light{position:absolute;mix-blend-mode:screen;background:repeating-linear-gradient(90deg,#ffecb450 0 12%,transparent 12% 16%),repeating-linear-gradient(0deg,#f9d99335 0 15%,transparent 15% 20%);opacity:0;transform:skew(-18deg,12deg);clip-path:polygon(0 0,98% 6%,88% 98%,6% 92%);filter:blur(1.4px);animation:entry-floor-drift 8s ease-in-out infinite}
+.entry-floor-light.entry-sun{top:65%;left:7%;width:61%;height:20%}
+.entry-floor-light.foyer-sun{top:74%;left:12%;width:51%;height:15%}
+.entry-floor-light.hall-sun{top:72%;left:8%;width:42%;height:23%}
+@keyframes entry-sun-drift{0%,100%{opacity:.2}50%{opacity:.64}}
+@keyframes entry-floor-drift{0%,100%{opacity:.1;transform:translateX(-1.5cqw) skew(-18deg,12deg)}50%{opacity:.49;transform:translateX(1.6cqw) skew(-18deg,12deg)}}
+.entry-dust{background:#fff3cd;border-radius:50%;filter:blur(.6px);opacity:.0;animation:entry-dust-drift var(--dur) ease-in-out infinite;animation-delay:var(--delay)}
+@keyframes entry-dust-drift{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.5)}33%{opacity:.57}70%{opacity:.24;transform:translate(6cqw,-6cqw) scale(1.1)}}
+.entry-leaf-shine{border-radius:66% 12% 68% 18%;background:radial-gradient(ellipse,#c3cb6788,#80984e33 45%,transparent 73%);opacity:0}
+.entry-scene.pulsing-entryplant .entry-leaf-shine,.entry-scene.pulsing-hallplant .entry-leaf-shine{animation:entry-leaf-sway 1.65s ease both;animation-delay:var(--start)}
+@keyframes entry-leaf-sway{0%,100%{opacity:0;transform:translate(-50%,-50%)}28%,72%{opacity:.82;transform:translate(-62%,-45%) rotate(-14deg)}50%{opacity:.62;transform:translate(-40%,-56%) rotate(11deg)}}
+.entry-ring{border:1.8px solid #fff0b0;border-radius:50%;box-shadow:0 0 10px #ffdc8da3;opacity:0}
+.entry-scene.pulsing-entryknock .entry-ring,.entry-scene.pulsing-foyerbell .entry-ring{animation:entry-ring-pulse 1.4s ease-out both;animation-delay:var(--start)}
+@keyframes entry-ring-pulse{0%{opacity:0;transform:translate(-50%,-50%) scale(.18)}19%{opacity:.95}100%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}}
+.entry-petal{border-radius:70% 20% 74% 18%;background:#d6d2f0;box-shadow:0 1px 2px #4940844b;opacity:0}
+.entry-scene.pulsing-foyerflowers .entry-petal{animation:entry-petal-float 1.6s ease both;animation-delay:var(--start)}
+@keyframes entry-petal-float{0%{opacity:0;transform:translate(-50%,-50%)}18%{opacity:.88}72%{opacity:.65}100%{opacity:0;transform:translate(var(--drift),15cqw) rotate(170deg)}}
+.entry-scene.pulsing-paw .entry-paw{animation:home-paw-arrive 1.6s ease both;animation-delay:var(--start)}
+.hall-trail-dot{background:#fff0b3;border-radius:50%;box-shadow:0 0 7px 2px #edbf7980;opacity:0}
+.entry-scene.pulsing-halltrail .hall-trail-dot{animation:house-path-light 1.05s ease both;animation-delay:var(--start)}
+.entry-scene.pulsing-greeting .hotpoint[data-hot="cap"] .sprite-art{animation:entry-cap-tip 1.5s ease both!important}
+@keyframes entry-cap-tip{0%,100%{transform:translate(0,0) rotate(0)}31%{transform:translateY(-12%) rotate(-12deg)}61%{transform:translateY(-4%) rotate(7deg)}}
+.no-motion .entry-dust{display:none}
+.no-motion .entry-scene.pulsing-greeting .hotpoint[data-hot="cap"] .sprite-art{animation:none!important}
+.no-motion .entry-scene.pulsing-paw .entry-paw,.no-motion .entry-scene.pulsing-entryknock .entry-ring:first-child,.no-motion .entry-scene.pulsing-foyerbell .entry-ring:first-child,.no-motion .entry-scene.pulsing-foyerflowers .entry-petal,.no-motion .entry-scene.pulsing-halltrail .hall-trail-dot,.no-motion .entry-scene.pulsing-entryplant .entry-leaf-shine,.no-motion .entry-scene.pulsing-hallplant .entry-leaf-shine{opacity:.78}
+@media(prefers-reduced-motion:reduce){.entry-dust{display:none}.entry-scene.pulsing-greeting .hotpoint[data-hot="cap"] .sprite-art{animation:none!important}.entry-scene.pulsing-paw .entry-paw,.entry-scene.pulsing-entryknock .entry-ring:first-child,.entry-scene.pulsing-foyerbell .entry-ring:first-child,.entry-scene.pulsing-foyerflowers .entry-petal,.entry-scene.pulsing-halltrail .hall-trail-dot,.entry-scene.pulsing-entryplant .entry-leaf-shine,.entry-scene.pulsing-hallplant .entry-leaf-shine{opacity:.78}}
+
+/* Location 07 — cozy common rooms with an actual layered, clipped hearth. */
+.scene.common-scene{container-type:inline-size;background:#c5ab87}
+.common-nav{background:#e6e9d8;border-color:#bec6a6}
+.common-nav a.active{background:#3f604d;box-shadow:0 2px 0 #9eac7e}
+.common-scene .scene-chip,.common-scene .scene-controls button{background:#5b472eea;border-color:#f1dfb1aa;color:#fff9e5}
+.common-scene .city-pin .hot-icon{background:#605438dd;color:#fff6d8;border-color:#f4e3aa}
+.common-scene .city-pin[aria-pressed="true"] .hot-icon{background:#ad873de8;border-color:#fff2ca;box-shadow:0 0 0 2px #f7d8875a,0 0 12px #e6c271aa}
+.common-scene .city-note{background:#4f4432ed;border-color:#ecdbadaa}
+.common-scene .hotpoint.actor{filter:brightness(1.025) saturate(.98) drop-shadow(2px 4px 3px #46372693)}
+.common-toolbar .live-actions button:is([data-hot="hall"],[data-hot="kitchen"],[data-hot="living"],[data-hot="foyer"]){background:#53624b;color:#fff9e6;border-color:#8a9271}
+.common-toolbar .live-actions button:is([data-hot="hall"],[data-hot="kitchen"],[data-hot="living"],[data-hot="foyer"]) .glyph{background:#778568}
+.common-world{isolation:isolate}
+.common-layer,.common-leaf-fx,.common-petal-fx,.common-paw-fx,.common-tea-fx,.common-fruit-fx{position:absolute;inset:0;pointer-events:none}
+.common-world .fx-channel-off *{animation:none!important}
+.common-hearth{position:absolute;left:55.5%;top:42.7%;width:20.6%;height:12.5%;overflow:hidden;border-radius:46% 46% 2% 2%;isolation:isolate;opacity:.96}
+.common-fire-bed{position:absolute;left:6%;right:6%;bottom:0;height:28%;border-radius:45%;background:radial-gradient(ellipse,#ffe4a3 0%,#fca244 27%,#c33f16 47%,#6b23161c 75%);box-shadow:0 0 6px #ff9e3a77;animation:fire-bed-flicker 1.7s ease-in-out infinite}
+.common-fire-flame{position:absolute;bottom:2%;left:var(--fire-x);width:var(--fire-w);height:var(--fire-h);border-radius:50% 50% 45% 45%/73% 77% 25% 27%;clip-path:polygon(50% 0,58% 18%,73% 39%,82% 24%,95% 58%,100% 76%,83% 100%,16% 100%,0 78%,12% 49%,27% 32%,32% 52%);background:radial-gradient(ellipse at 50% 86%,#fff6c9 0%,#ffe279 25%,#ff9b28 52%,#e85820b8 77%,#e0531f38 96%);transform-origin:50% 98%;filter:drop-shadow(0 0 3px #ffb54570);animation:common-flame var(--dur) ease-in-out infinite;animation-delay:var(--delay)}
+.common-fire-flame:nth-of-type(even){background:radial-gradient(ellipse at 50% 88%,#fff3bd 0%,#ffce62 30%,#f98220 56%,#d74416a3 82%,transparent)}
+@keyframes common-flame{0%,100%{transform:translateX(-50%) rotate(var(--tilt)) scale(.88,.83);opacity:.82}33%{transform:translateX(-50%) rotate(-3deg) scale(1,1.04);opacity:.97}70%{transform:translateX(-50%) rotate(6deg) scale(.78,.91);opacity:.88}}
+@keyframes fire-bed-flicker{0%,100%{opacity:.7;transform:scaleX(.94)}50%{opacity:1;transform:scaleX(1.04)}}
+.common-ember{position:absolute;left:var(--fire-x);bottom:10%;width:2.7%;height:2.7%;border-radius:50%;background:#ffdc91;box-shadow:0 0 2px #ff9c2c;opacity:0;animation:common-ember-rise var(--dur) ease-out infinite;animation-delay:var(--delay)}
+@keyframes common-ember-rise{0%{opacity:0;transform:translateY(0) scale(.7)}14%{opacity:.9}80%{opacity:.35}100%{opacity:0;transform:translate(var(--drift),-11cqw) scale(.3)}}
+.common-hearth-glow{position:absolute;left:50%;top:40%;width:32%;height:23%;border-radius:50%;background:radial-gradient(ellipse,#ffbd6b2b,#ffbd6323 32%,transparent 71%);mix-blend-mode:screen;animation:fire-glow-flicker 2.1s ease-in-out infinite}
+.common-firelight-floor{position:absolute;left:35%;top:75%;width:60%;height:22%;background:radial-gradient(ellipse,#f7ad5861,transparent 72%);mix-blend-mode:screen;animation:fire-glow-flicker 2.1s ease-in-out infinite;animation-delay:-.4s}
+@keyframes fire-glow-flicker{0%,100%{opacity:.38}24%{opacity:.74}60%{opacity:.49}81%{opacity:.91}}
+.common-glow,.common-petal,.common-pot-steam,.common-tea-steam,.common-fruit-glint{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);transform:translate(-50%,-50%);pointer-events:none}
+.common-glow{background:radial-gradient(ellipse,#ffefb579,#ffd7832f 36%,transparent 75%);border-radius:50%;mix-blend-mode:screen;animation:home-glow 6s ease-in-out infinite;animation-delay:var(--delay)}
+.common-sun-ray{position:absolute;background:linear-gradient(125deg,#fff3bb65,transparent 72%);mix-blend-mode:screen;pointer-events:none;animation:entry-sun-drift 7s ease-in-out infinite}
+.common-sun-ray.living-sun{left:0;top:17%;width:65%;height:61%;clip-path:polygon(3% 0,24% 0,100% 100%,51% 100%)}
+.common-sun-ray.kitchen-sun{left:10%;top:21%;width:72%;height:55%;clip-path:polygon(0 0,35% 0,100% 100%,55% 100%)}
+.common-sun-floor{position:absolute;background:repeating-linear-gradient(90deg,#fff4c462 0 12%,transparent 12% 16%),repeating-linear-gradient(0deg,#ffd78d30 0 15%,transparent 15% 20%);mix-blend-mode:screen;filter:blur(1.3px);transform:skew(-18deg,12deg);opacity:.2;clip-path:polygon(0 0,98% 7%,90% 99%,5% 94%);animation:entry-floor-drift 7.4s ease-in-out infinite}
+.common-sun-floor.living-sun{left:3%;top:76%;width:61%;height:15%}
+.common-sun-floor.kitchen-sun{left:7%;top:70%;width:46%;height:24%}
+.common-scene.pulsing-livingplant .entry-leaf-shine{animation:entry-leaf-sway 1.7s ease both;animation-delay:var(--start)}
+.common-petal{border-radius:66% 20% 72% 17%;background:#d4c7ec;box-shadow:0 1px 2px #5d4c884a;opacity:0}
+.common-scene.pulsing-livingpetals .common-petal,.common-scene.pulsing-kitchenpetals .common-petal{animation:entry-petal-float 1.75s ease both;animation-delay:var(--start)}
+.common-scene.pulsing-paw .common-paw{animation:home-paw-arrive 1.55s ease both;animation-delay:var(--start)}
+.common-scene .hotpoint[data-hot="record"] .sprite-art{transform-origin:50% 50%}
+.common-scene .hotpoint[data-hot="steam"]{filter:drop-shadow(0px 2px 1px #503d2460)}
+.common-pot-steam,.common-tea-steam{opacity:0;border-radius:50%;background:radial-gradient(ellipse,#fcf8eace 0%,#f8f6e198 27%,#f8f4e63f 48%,transparent 72%);filter:blur(1.7px);transform-origin:50% 95%;mix-blend-mode:screen}
+.common-pot-steam{animation:common-steam-rise var(--dur) ease-out infinite;animation-delay:var(--delay)}
+.common-scene.pulsing-steam .common-tea-steam{animation:common-steam-rise 1.65s ease-out both;animation-delay:var(--start)}
+@keyframes common-steam-rise{0%{opacity:0;transform:translate(-50%,-50%) scale(.45,.58)}19%{opacity:.69}60%{opacity:.5;transform:translate(var(--drift),-9cqw) scale(1.25,1.5) rotate(10deg)}100%{opacity:0;transform:translate(var(--drift),-14cqw) scale(1.5,1.85) rotate(18deg)}}
+.common-fruit-glint{background:#fff7c6;clip-path:polygon(50% 0,61% 39%,100% 50%,62% 60%,50% 100%,39% 62%,0 50%,39% 38%);filter:drop-shadow(0 0 4px #ffdc9d);opacity:0}
+.common-scene.pulsing-kitchenfruit .common-fruit-glint{animation:entry-crystal-twinkle 1.6s ease both;animation-delay:calc(var(--delay)*-.2)}
+/* Static readable feedback for disabled/reduced animation. */
+.no-motion .common-fire-flame{transform:translateX(-50%) rotate(var(--tilt)) scale(.88,.85)}
+.no-motion .common-ember,.no-motion .common-dust-layer{display:none}
+.no-motion .common-pot-steam:first-child{opacity:.58;transform:translate(-50%,-5cqw)}
+.no-motion .common-scene.pulsing-steam .common-tea-steam:first-child{opacity:.7;transform:translate(-50%,-5cqw)}
+.no-motion .common-scene.pulsing-paw .common-paw,.no-motion .common-scene.pulsing-livingplant .entry-leaf-shine,.no-motion .common-scene.pulsing-livingpetals .common-petal,.no-motion .common-scene.pulsing-kitchenpetals .common-petal,.no-motion .common-scene.pulsing-kitchenfruit .common-fruit-glint{opacity:.8}
+@media(prefers-reduced-motion:reduce){.common-fire-flame{transform:translateX(-50%) rotate(var(--tilt)) scale(.88,.85)}.common-ember,.common-dust-layer{display:none}.common-pot-steam:first-child{opacity:.58;transform:translate(-50%,-5cqw)}.common-scene.pulsing-steam .common-tea-steam:first-child{opacity:.7;transform:translate(-50%,-5cqw)}.common-scene.pulsing-paw .common-paw,.common-scene.pulsing-livingplant .entry-leaf-shine,.common-scene.pulsing-livingpetals .common-petal,.common-scene.pulsing-kitchenpetals .common-petal,.common-scene.pulsing-kitchenfruit .common-fruit-glint{opacity:.8}}
+
+/* Location 08: quiet rooms — painted object-aligned light and tactile animation. */
+.learning-nav .learning-locked{color:#756f5f;border:1px dashed #b8aa87;background:#e0dccb}
+.learning-scene .city-pin .hot-icon{background:#566049e8;color:#fff8d9;border-color:#e7d3a0}
+.learning-scene .city-pin[aria-pressed="true"] .hot-icon{background:#ae8846;color:#fff7dc;box-shadow:0 0 0 2px #ffdc9580,0 0 12px #f7cc70ae}
+.learning-toolbar .live-actions button:is([data-hot="hall"],[data-hot="study"],[data-hot="tower"],[data-hot="class"]){background:#53624b;color:#fff9e6;border-color:#8a9271}
+.learning-toolbar .live-actions button:is([data-hot="hall"],[data-hot="study"],[data-hot="tower"],[data-hot="class"]) .glyph{background:#778568}
+.learning-world{isolation:isolate}
+.learning-layer{position:absolute;inset:0;pointer-events:none}
+.learning-world .fx-channel-off *{animation:none!important}
+.learning-ray{position:absolute;background:linear-gradient(130deg,#fff4b94d,transparent 76%);mix-blend-mode:screen;animation:entry-sun-drift 7s ease-in-out infinite}
+.learning-ray.study-sun{left:35%;top:17%;width:44%;height:65%;clip-path:polygon(0 0,58% 0,100% 100%,0 86%)}
+.learning-ray.tower-sun{left:35%;top:30%;width:49%;height:56%;clip-path:polygon(60% 0,89% 0,65% 100%,0 90%)}
+.learning-ray.class-sun{left:0;top:7%;width:66%;height:81%;clip-path:polygon(0 0,25% 10%,100% 100%,31% 87%)}
+.learning-floor{position:absolute;background:repeating-linear-gradient(90deg,#fff3bd6b 0 13%,transparent 13% 17%),repeating-linear-gradient(0deg,#ffe0a136 0 17%,transparent 17% 24%);mix-blend-mode:screen;filter:blur(1.4px);transform:skew(-20deg,11deg);clip-path:polygon(0 0,100% 3%,84% 100%,7% 95%);animation:entry-floor-drift 7s ease-in-out infinite}
+.learning-floor.study-sun{left:2%;top:75%;width:53%;height:18%}
+.learning-floor.tower-sun{left:23%;top:67%;width:51%;height:18%}
+.learning-floor.class-sun{left:38%;top:58%;width:20%;height:24%}
+.learning-wave,.learning-petal,.learning-star,.learning-page,.learning-reel,.learning-compass,.learning-lens{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);transform:translate(-50%,-50%);pointer-events:none}
+.learning-wave{border-radius:100%;background:linear-gradient(90deg,transparent,#e2ffffad,transparent);mix-blend-mode:screen;animation:learning-wave 2.9s ease-in-out infinite;animation-delay:var(--delay)}
+@keyframes learning-wave{0%,100%{opacity:.15;transform:translate(-50%,-50%) scaleX(.55)}50%{opacity:.85;transform:translate(-42%,-50%) scaleX(1)}}
+.learning-petal{background:#acb9ed;border-radius:70% 20% 65% 30%;box-shadow:0 0 2px #e3dcfe;opacity:0}
+.learning-scene:is(.pulsing-studypetals,.pulsing-towerpetals,.pulsing-classpetals) .learning-petal{animation:entry-petal-float 1.85s ease both;animation-delay:var(--start)}
+.learning-scene:is(.pulsing-studyleaf,.pulsing-towerleaf,.pulsing-classleaf) .entry-leaf-shine{animation:entry-leaf-sway 1.8s ease both;animation-delay:var(--start)}
+.learning-star{background:#fff1a5;clip-path:polygon(50% 0,61% 40%,100% 50%,61% 60%,50% 100%,39% 60%,0 50%,39% 40%);opacity:0;filter:drop-shadow(0 0 3px #ffe196)}
+.learning-scene.pulsing-towerhatch .tower-hatch .learning-star,.learning-scene.pulsing-towertreasure .tower-treasure .learning-star,.learning-scene.pulsing-theodore .theodore-stars .learning-star,.learning-scene.pulsing-classmap .class-map .learning-star{animation:entry-crystal-twinkle 1.8s ease both;animation-delay:var(--start)}
+.learning-page{background:linear-gradient(103deg,transparent,#fffbd2c9,transparent);border-radius:12%;mix-blend-mode:screen;opacity:0}
+.learning-scene.pulsing-studypaper .learning-page{animation:learning-page 1.75s ease both;animation-delay:var(--start)}
+@keyframes learning-page{0%,100%{opacity:0;transform:translate(-50%,-50%) scaleX(.2)}35%,65%{opacity:.88;transform:translate(-38%,-55%) scaleX(1)}}
+.learning-reel{border-radius:50%;background:repeating-conic-gradient(#e0bf7baf 0deg 16deg,transparent 16deg 60deg);border:1px solid #e7c88d;box-shadow:inset 0 0 2px #402c20;opacity:.82}
+.learning-reel b{display:block;width:22%;height:22%;border-radius:50%;background:#c4a578;position:absolute;left:39%;top:39%}
+.learning-reel{animation:learning-reel 2.4s linear infinite;animation-delay:var(--delay)}
+@keyframes learning-reel{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.learning-projector-ray{position:absolute;left:46%;top:27%;width:35%;height:20%;background:linear-gradient(270deg,#ffe7ab8a,transparent 90%);clip-path:polygon(100% 38%,100% 43%,0 100%,0 0);mix-blend-mode:screen;animation:home-glow 2.6s ease-in-out infinite}
+.learning-lens{border-radius:50%;background:radial-gradient(ellipse,#fff5b6a9,transparent 70%);mix-blend-mode:screen}
+.learning-chalkboard{position:absolute;left:16%;top:28%;width:14%;height:10%;transform:rotate(5deg);display:grid;place-items:center;color:#f3edca;text-align:center;opacity:0;font:600 clamp(8px,2.5cqw,17px)/1.2 Georgia,serif;text-shadow:0 0 2px #fff9c5}
+.learning-scene.pulsing-classchalk .learning-chalkboard{animation:chalk-appear 2.5s ease both}
+@keyframes chalk-appear{0%{clip-path:inset(0 100% 0 0);opacity:0}20%,80%{clip-path:inset(0);opacity:1}100%{opacity:0}}
+.learning-compass{opacity:0;border-radius:50%;border:1px solid #ffdb8e;background:#725338c2;box-shadow:0 0 5px #fbd47985}
+.learning-compass b{position:absolute;left:40%;top:9%;width:20%;height:82%;background:linear-gradient(#fff1b2 0 48%,#ac4e3b 48%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.learning-scene.pulsing-classcompass .learning-compass{animation:learning-compass 2.25s ease-out both}
+@keyframes learning-compass{0%{opacity:.8;transform:translate(-50%,-50%) rotate(-15deg)}45%{opacity:1;transform:translate(-50%,-50%) rotate(280deg)}90%{opacity:1;transform:translate(-50%,-50%) rotate(365deg)}100%{opacity:0}}
+.learning-scene.pulsing-theodore .hotpoint[data-hot="theodore"] .sprite-art{animation:theodore-hop 1.6s ease both!important}
+@keyframes theodore-hop{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-7cqw) rotate(-7deg)}65%{transform:translateY(-3cqw) rotate(5deg)}}
+.no-motion .learning-dust{display:none}
+.no-motion .learning-wave{opacity:.6}
+.no-motion .learning-scene:is(.pulsing-studypetals,.pulsing-towerpetals,.pulsing-classpetals) .learning-petal,.no-motion .learning-scene:is(.pulsing-studyleaf,.pulsing-towerleaf,.pulsing-classleaf) .entry-leaf-shine,.no-motion .learning-scene.pulsing-studypaper .learning-page,.no-motion .learning-scene.pulsing-towerhatch .tower-hatch .learning-star,.no-motion .learning-scene.pulsing-towertreasure .tower-treasure .learning-star,.no-motion .learning-scene.pulsing-theodore .theodore-stars .learning-star,.no-motion .learning-scene.pulsing-classmap .class-map .learning-star,.no-motion .learning-scene.pulsing-classchalk .learning-chalkboard,.no-motion .learning-scene.pulsing-classcompass .learning-compass{opacity:.85}
+.no-motion .learning-scene.pulsing-theodore .hotpoint[data-hot="theodore"] .sprite-art{animation:none!important}
+@media(prefers-reduced-motion:reduce){
+ .learning-dust{display:none}.learning-wave{opacity:.6}
+ .learning-scene:is(.pulsing-studypetals,.pulsing-towerpetals,.pulsing-classpetals) .learning-petal,.learning-scene:is(.pulsing-studyleaf,.pulsing-towerleaf,.pulsing-classleaf) .entry-leaf-shine,.learning-scene.pulsing-studypaper .learning-page,.learning-scene.pulsing-towerhatch .tower-hatch .learning-star,.learning-scene.pulsing-towertreasure .tower-treasure .learning-star,.learning-scene.pulsing-theodore .theodore-stars .learning-star,.learning-scene.pulsing-classmap .class-map .learning-star,.learning-scene.pulsing-classchalk .learning-chalkboard,.learning-scene.pulsing-classcompass .learning-compass{opacity:.85}
+ .learning-scene.pulsing-theodore .hotpoint[data-hot="theodore"] .sprite-art{animation:none!important}
+}
+.scene.learning-scene{container-type:inline-size;background:#c4ad8b}
+
+/* Location 09 — private retreat; shortcuts are functional, not extra collections. */
+.cottage-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cottage-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 auto 16px;max-width:540px}
+.cottage-shortcut{display:flex;align-items:center;gap:8px;padding:11px 9px;min-height:69px;border:1px solid #d4c5a2;border-radius:14px;background:#fff9e7;color:#29484b;text-decoration:none;box-shadow:0 2px 0 #b8a77e2b}
+.cottage-shortcut>span:nth-child(2){flex:1;min-width:0}
+.cottage-shortcut strong{display:block;font-size:.83rem;line-height:1.2}
+.cottage-shortcut small{display:block;font-size:.69rem;line-height:1.25;color:#687968;margin-top:4px}
+.cottage-shortcut-icon{display:grid;place-items:center;flex:0 0 33px;height:35px;border-radius:10px;background:#e7ecd6;font-size:1.12rem}
+.cottage-shortcut>span:last-child{font-size:1.1rem;color:#6b7c58}
+.cottage-private{max-width:540px;margin:12px auto;color:#64756d}
+@media(max-width:365px){.cottage-shortcut{gap:6px;padding:9px 7px}.cottage-shortcut-icon{flex-basis:27px;height:31px;font-size:1rem}.cottage-shortcut strong{font-size:.77rem}}
+.journal-detail{min-height:90px!important}
+.journal-emotions{border:0;padding:0;margin:12px 0 0;min-width:0}
+.journal-emotions legend{padding:0;margin-bottom:8px}
+.journal-emotion-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.journal-emotion{position:relative;display:flex;min-width:0;cursor:pointer}
+.journal-emotion input{position:absolute;width:1px;height:1px;opacity:0}
+.journal-emotion span{display:flex;align-items:center;gap:6px;min-height:48px;width:100%;padding:9px 8px;border:1px solid #c7c6ac;background:#fffaf0;border-radius:12px;font-size:.82rem;line-height:1.25;color:#385852;font-weight:650}
+.journal-emotion input:checked+span{background:#e3ebd9;border:2px solid #708d65;padding:8px 7px;color:#294e3c}
+.journal-emotion input:focus-visible+span{outline:2px solid #2e6171;outline-offset:2px}
+.journal-save-status{margin-top:8px;min-height:1.4em}
+.scene.cottage-scene{container-type:inline-size;background:#b9c7a1}
+.cottage-scene .city-pin .hot-icon{background:#556348df;color:#fff8dc;border-color:#e8d7a5}
+.cottage-scene .city-pin[aria-pressed="true"] .hot-icon{background:#a47d3be8;color:#fff9d9;box-shadow:0 0 0 2px #ffeaac70,0 0 12px #ffe29c92}
+.cottage-toolbar .live-actions button:is([data-hot="inside"],[data-hot="outside"],[data-hot="map"],[data-hot="garden"],[data-hot="sea"]:not([data-channel]),[data-hot="desk"],[data-hot="letter"],[data-hot="shelf"],[data-hot="record"]:not([data-channel]),[data-hot="back"]){background:#54674e;color:#fff9e6;border-color:#85947b}
+.cottage-toolbar .live-actions button:is([data-hot="inside"],[data-hot="outside"],[data-hot="desk"],[data-hot="letter"],[data-hot="shelf"]) .glyph{background:#7c8e6a}
+.cottage-world{isolation:isolate}
+.cottage-layer{position:absolute;inset:0;pointer-events:none}
+.cottage-world .fx-channel-off *{animation:none!important}
+.cottage-world .fx-channel-cottagewindows.fx-channel-off~.island-window-shade{opacity:1}
+.cottage-sun-out{position:absolute;left:0;top:0;width:83%;height:79%;background:linear-gradient(137deg,#fff4a950,transparent 65%);clip-path:polygon(0 0,23% 0,100% 100%,53% 100%);mix-blend-mode:screen;animation:entry-sun-drift 8s ease-in-out infinite}
+.cottage-grass-glow{position:absolute;left:3%;right:4%;top:64%;height:34%;background:radial-gradient(ellipse at 25% 30%,#fcf49d55,transparent 42%),radial-gradient(ellipse at 75% 75%,#eaffba40,transparent 45%);mix-blend-mode:screen;animation:home-glow 8s ease-in-out infinite}
+.cottage-smoke,.cottage-petal{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);transform:translate(-50%,-50%);pointer-events:none}
+.cottage-smoke{border-radius:50%;background:radial-gradient(ellipse,#e5e6d7a8,#ededdf55 42%,transparent 72%);filter:blur(1.6px);opacity:0;animation:cottage-smoke var(--dur) ease-out infinite;animation-delay:var(--delay)}
+@keyframes cottage-smoke{0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}20%{opacity:.5}70%{opacity:.35}100%{opacity:0;transform:translate(var(--drift),-21cqw) scale(1.65) rotate(25deg)}}
+.cottage-petal{border-radius:65% 20% 70% 12%;background:#f6bfdb;box-shadow:0 1px 2px #76514870;opacity:0}
+.cottage-scene:is(.pulsing-cottagepetals,.pulsing-cottageinsidepetals) .cottage-petal{animation:entry-petal-float 1.7s ease both;animation-delay:var(--start)}
+.cottage-scene.pulsing-cottagetrail .house-path-dot{animation:house-path-light 1.12s ease both;animation-delay:var(--start)}
+.cottage-scene .hotpoint[data-channel="cottageflutter"].burst .sprite-art{animation:cottage-butterfly 2.4s ease-in-out both!important}
+@keyframes cottage-butterfly{0%,100%{transform:translate(0,0)}24%{transform:translate(26cqw,-32cqw) rotate(13deg) scaleX(.7)}54%{transform:translate(50cqw,-55cqw) rotate(-13deg) scale(1.05)}80%{transform:translate(27cqw,-12cqw) rotate(-16deg)}}
+.cottage-scene .hotpoint[data-channel="cottagefly"].burst .sprite-art{animation:cottage-gull 2.35s ease-in-out both!important}
+@keyframes cottage-gull{0%,100%{transform:translate(0,0)}35%{transform:translate(-55cqw,-10cqw) rotate(-10deg) scale(.8)}65%{transform:translate(-30cqw,3cqw) rotate(9deg) scale(.9)}}
+.cottage-hearth{position:absolute;left:14.2%;top:42.3%;width:16.8%;height:11.1%;border-radius:48% 48% 2% 2%;overflow:hidden;isolation:isolate;opacity:.96}
+.cottage-hearth-glow{position:absolute;left:9%;top:39%;width:28%;height:19%;border-radius:50%;background:radial-gradient(ellipse,#ffbd634a,#ffbd6320 36%,transparent 70%);mix-blend-mode:screen;animation:fire-glow-flicker 2.1s ease-in-out infinite}
+.cottage-firelight{position:absolute;left:5%;top:55%;width:54%;height:29%;background:radial-gradient(ellipse,#f7ad5849,transparent 72%);mix-blend-mode:screen;animation:fire-glow-flicker 2.1s ease-in-out infinite}
+.cottage-room-ray{position:absolute;left:53%;top:22%;width:40%;height:56%;background:linear-gradient(142deg,#fff1b364,transparent 77%);clip-path:polygon(0 0,64% 0,100% 100%,8% 91%);mix-blend-mode:screen;animation:entry-sun-drift 7s ease-in-out infinite}
+.cottage-room-floor{position:absolute;left:23%;top:66%;width:46%;height:24%;background:repeating-linear-gradient(90deg,#fff4c462 0 12%,transparent 12% 17%),repeating-linear-gradient(0deg,#ffd78d30 0 15%,transparent 15% 20%);mix-blend-mode:screen;filter:blur(1.3px);transform:skew(-18deg,12deg);clip-path:polygon(11% 0,96% 8%,90% 96%,0 90%);animation:entry-floor-drift 7s ease-in-out infinite}
+.cottage-candle-flame{position:absolute;left:22.7%;top:25.5%;width:1.4%;height:2.1%;background:radial-gradient(ellipse at 50% 80%,#fff7c8,#ffd17c 42%,#fa971c77 75%,transparent 98%);border-radius:60% 60% 40% 40%;transform-origin:50% 100%;transform:translate(-50%,-50%);filter:drop-shadow(0 0 5px #fbc778);animation:cottage-candle 1.25s ease-in-out infinite}
+@keyframes cottage-candle{0%,100%{opacity:.78;transform:translate(-50%,-50%) rotate(-7deg) scale(.9,.92)}50%{opacity:1;transform:translate(-50%,-50%) rotate(6deg) scale(1,1.12)}}
+.cottage-scene.pulsing-cottageinsideleaf .entry-leaf-shine{animation:entry-leaf-sway 1.7s ease both;animation-delay:var(--start)}
+.cottage-scene.pulsing-cottagetea .common-tea-steam{animation:common-steam-rise 1.65s ease-out both;animation-delay:var(--start)}
+.cottage-scene.pulsing-paw .cottage-paw{animation:home-paw-arrive 1.55s ease both;animation-delay:var(--start)}
+.cottage-chair-glow{position:absolute;left:4%;top:48%;width:42%;height:34%;border-radius:50%;background:radial-gradient(ellipse,#ffe6a45e,transparent 73%);mix-blend-mode:screen;opacity:0}
+.cottage-scene.pulsing-cottagepause .cottage-chair-glow{animation:cottage-chair 2.3s ease both}
+@keyframes cottage-chair{0%,100%{opacity:0}40%,70%{opacity:.9}}
+.cottage-scene .hotpoint[data-channel="record"] .sprite-art{transform-origin:50% 50%}
+.no-motion .cottage-smoke,.no-motion .cottage-dust,.no-motion .cottage-world .island-leaf{display:none}
+.no-motion .cottage-scene .hotpoint[data-channel="cottageflutter"].burst .sprite-art,.no-motion .cottage-scene .hotpoint[data-channel="cottagefly"].burst .sprite-art{animation:none!important}
+.no-motion .cottage-scene:is(.pulsing-cottagepetals,.pulsing-cottageinsidepetals) .cottage-petal,.no-motion .cottage-scene.pulsing-cottagetrail .house-path-dot,.no-motion .cottage-scene.pulsing-paw .cottage-paw,.no-motion .cottage-scene.pulsing-cottageinsideleaf .entry-leaf-shine,.no-motion .cottage-scene.pulsing-cottagepause .cottage-chair-glow,.no-motion .cottage-scene.pulsing-cottagetea .common-tea-steam:first-child{opacity:.82}
+@media(prefers-reduced-motion:reduce){
+ .cottage-smoke,.cottage-dust,.cottage-world .island-leaf{display:none}
+ .cottage-scene .hotpoint[data-channel="cottageflutter"].burst .sprite-art,.cottage-scene .hotpoint[data-channel="cottagefly"].burst .sprite-art{animation:none!important}
+ .cottage-scene:is(.pulsing-cottagepetals,.pulsing-cottageinsidepetals) .cottage-petal,.cottage-scene.pulsing-cottagetrail .house-path-dot,.cottage-scene.pulsing-paw .cottage-paw,.cottage-scene.pulsing-cottageinsideleaf .entry-leaf-shine,.cottage-scene.pulsing-cottagepause .cottage-chair-glow,.cottage-scene.pulsing-cottagetea .common-tea-steam:first-child{opacity:.82}
+}
+
+/* Location 10 — sunlit forest and Zoe's home. */
+.forest-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+.scene.forest-scene{container-type:inline-size;background:#6c8547}
+.forest-scene .city-pin .hot-icon{background:#365c3bdf;color:#fff8dc;border-color:#e5d8a4}
+.forest-scene .city-pin[aria-pressed="true"] .hot-icon{background:#876e32ef;color:#fff7d3;box-shadow:0 0 0 2px #f7edb080,0 0 10px #e4e584b0}
+.forest-toolbar .live-actions button:is([data-hot="back"],[data-hot="forest"],[data-hot="zoe"]:not([data-channel]),[data-hot="journal"],[data-hot="treasure"]){background:#526d49;color:#fff9e6;border-color:#849b69}
+.forest-world{isolation:isolate}
+.forest-layer{position:absolute;inset:0;pointer-events:none}
+.forest-world .fx-channel-off *{animation:none!important}
+.forest-ray{position:absolute;left:12%;top:0;width:59%;height:55%;background:linear-gradient(142deg,#fff8ad85,transparent 78%);clip-path:polygon(4% 0,26% 0,100% 100%,66% 100%,12% 20%,48% 100%,32% 100%);mix-blend-mode:screen;filter:blur(3px);animation:entry-sun-drift 9s ease-in-out infinite}
+.forest-dapple{position:absolute;left:7%;right:5%;top:39%;bottom:0;background:radial-gradient(ellipse at 45% 17%,#ffed9360,transparent 20%),radial-gradient(ellipse at 65% 58%,#f8edaa35,transparent 23%),radial-gradient(ellipse at 24% 87%,#f3f5bd33,transparent 25%);mix-blend-mode:screen;animation:home-glow 7s ease-in-out infinite}
+.forest-pollen,.forest-petal,.forest-swirl-leaf,.forest-greeting-star,.forest-ivy-leaf{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);transform:translate(-50%,-50%);pointer-events:none}
+.forest-pollen{background:#fff5b5;border-radius:50%;box-shadow:0 0 6px #ffe395;opacity:0;animation:forest-pollen var(--dur) ease-in-out infinite;animation-delay:var(--delay)}
+@keyframes forest-pollen{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.5)}25%,70%{opacity:.65}100%{transform:translate(var(--drift),-15cqw) scale(1.1)}}
+.forest-petal{background:linear-gradient(110deg,#fff2dd,#dec4f0 65%,#ae87c9);border-radius:70% 10% 66% 20%;box-shadow:0 1px 2px #58704050;opacity:0}
+.forest-scene.pulsing-forestpetals .forest-petal{animation:entry-petal-float 1.8s ease both;animation-delay:var(--start)}
+.forest-scene.pulsing-foresttrail .house-path-dot{animation:house-path-light 1.1s ease both;animation-delay:var(--start)}
+.forest-swirl-leaf,.forest-ivy-leaf{border-radius:72% 8% 73% 12%;background:linear-gradient(115deg,#d5e18a,#82b24f 55%,#416e30);box-shadow:0 1px 2px #304c3560;opacity:0}
+.forest-scene.pulsing-forestleaves .forest-swirl-leaf{animation:forest-leaf-swirl 1.7s ease-out both;animation-delay:var(--start)}
+@keyframes forest-leaf-swirl{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}20%{opacity:.9}55%{opacity:.85;transform:translate(var(--drift),-25cqw) rotate(140deg)}100%{opacity:0;transform:translate(calc(var(--drift)*1.5),-48cqw) rotate(330deg) scale(.5)}}
+.forest-scene.pulsing-zoeivy .forest-ivy-leaf{animation:entry-leaf-sway 1.7s ease both;animation-delay:var(--start)}
+.forest-glade-glow{position:absolute;left:24%;top:33%;width:54%;height:21%;border-radius:50%;background:radial-gradient(ellipse,#fff2a380,#e3f29344 40%,transparent 72%);mix-blend-mode:screen;opacity:0}
+.forest-scene.pulsing-forestglade .forest-glade-glow{animation:cottage-chair 2.3s ease both}
+.forest-greeting-star{clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);background:#fff4b7;opacity:0}
+.forest-scene.pulsing-forestgreeting .forest-greeting-star{animation:forest-greeting 1.6s ease both;animation-delay:var(--start)}
+@keyframes forest-greeting{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.3)}35%{opacity:.95;transform:translate(-50%,-80%) scale(1.1)}70%{opacity:.75;transform:translate(-50%,-160%) scale(.8)}}
+.forest-scene[data-live-scene="forest"] .hotpoint[data-channel="forestflutter"].burst .sprite-art{animation:forest-flight 2.4s ease-in-out both!important}
+.forest-scene[data-live-scene="zoe-home"] .hotpoint[data-channel="forestflutter"].burst .sprite-art{animation:zoe-flight 2.4s ease-in-out both!important}
+@keyframes forest-flight{0%,100%{transform:translate(0,0)}22%{transform:translate(-28cqw,-22cqw) rotate(-12deg) scaleX(.75)}49%{transform:translate(-60cqw,7cqw) rotate(12deg) scale(1.1)}76%{transform:translate(-20cqw,38cqw) rotate(-14deg) scaleX(.8)}}
+@keyframes zoe-flight{0%,100%{transform:translate(0,0)}24%{transform:translate(27cqw,-29cqw) rotate(13deg) scaleX(.8)}51%{transform:translate(64cqw,-41cqw) rotate(-14deg) scale(1.1)}76%{transform:translate(46cqw,12cqw) rotate(10deg) scaleX(.75)}}
+.forest-world .fx-channel-zoewindows.fx-channel-off~.island-window-shade{opacity:1}
+.zoe-door-glow{position:absolute;left:51%;top:34.9%;width:9.2%;height:14%;background:radial-gradient(ellipse at 72% 36%,#ffcf788a,#ffd4922b 45%,transparent 73%);mix-blend-mode:screen;animation:fire-glow-flicker 3.5s ease-in-out infinite}
+.zoe-porch-glow{position:absolute;left:34%;top:48%;width:42%;height:14%;background:radial-gradient(ellipse,#ffe0a252,transparent 71%);mix-blend-mode:screen;animation:home-glow 5s ease-in-out infinite}
+.zoe-door-shade{position:absolute;left:51%;top:35%;width:9.2%;height:13.9%;background:#25331e65;opacity:0;transition:opacity .3s}
+.forest-world .fx-channel-zoeporch.fx-channel-off~.zoe-door-shade{opacity:1}
+.no-motion .forest-pollen,.no-motion .forest-world .island-leaf{display:none}
+.no-motion .forest-scene .hotpoint[data-channel="forestflutter"].burst .sprite-art{animation:none!important}
+.no-motion .forest-scene.pulsing-forestpetals .forest-petal,.no-motion .forest-scene.pulsing-foresttrail .house-path-dot,.no-motion .forest-scene.pulsing-forestleaves .forest-swirl-leaf,.no-motion .forest-scene.pulsing-forestglade .forest-glade-glow,.no-motion .forest-scene.pulsing-forestgreeting .forest-greeting-star,.no-motion .forest-scene.pulsing-zoeivy .forest-ivy-leaf{opacity:.82}
+@media(prefers-reduced-motion:reduce){
+ .forest-pollen,.forest-world .island-leaf{display:none}
+ .forest-scene .hotpoint[data-channel="forestflutter"].burst .sprite-art{animation:none!important}
+ .forest-scene.pulsing-forestpetals .forest-petal,.forest-scene.pulsing-foresttrail .house-path-dot,.forest-scene.pulsing-forestleaves .forest-swirl-leaf,.forest-scene.pulsing-forestglade .forest-glade-glow,.forest-scene.pulsing-forestgreeting .forest-greeting-star,.forest-scene.pulsing-zoeivy .forest-ivy-leaf{opacity:.82}
+}
+
+/* Location 11 — village and carefully positioned shop effects. */
+.village-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+.scene.village-scene{container-type:inline-size;background:#d5b28b}
+.village-scene .city-pin .hot-icon{background:#365864e8;color:#fff6d9;border-color:#e8d3a2}
+.village-scene .city-pin[aria-pressed="true"] .hot-icon{background:#8f7139f5;color:#fff7de;box-shadow:0 0 0 2px #f7dfac80,0 0 15px #ffe3a38c}
+.village-scene[data-live-scene="icecream"] .city-pin .hot-icon{background:#8e4d4ce8;color:#fff9e8;border-color:#f1d5b0}
+.village-scene[data-live-scene="icecream"] .city-pin[aria-pressed="true"] .hot-icon{background:#b5884feb}
+.village-toolbar .live-actions button:is([data-hot="records"],[data-hot="hardware"],[data-hot="icecream"],[data-hot="back"],[data-hot="beach"],[data-hot="garden"],[data-hot="treasure"],[data-hot="journal"]){background:#526e65;color:#fff9e6;border-color:#7f9b8d}
+.village-scene .city-note{background:#334544ed;border-color:#e9cfae}
+.icecream-scene .city-note{background:#704341ee}
+.village-world{isolation:isolate}
+.shop-layer{position:absolute;inset:0;pointer-events:none}
+.village-world .fx-channel-off *{animation:none!important}
+.shop-glow,.shop-shade,.shop-petal,.shop-cover-shine,.shop-leaf-shine,.shop-star,.shop-ring,.shop-drop,.shop-seed-leaf,.shop-dust,.ice-scoop-glow{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);transform:translate(-50%,-50%);pointer-events:none}
+.shop-glow{border-radius:50%;background:radial-gradient(ellipse,#ffedae9c,#ffd78036 40%,transparent 75%);mix-blend-mode:screen;animation:home-glow 5s ease-in-out infinite}
+.shop-shade{border-radius:50%;background:radial-gradient(ellipse,#3c353f75,transparent 73%);opacity:0;transition:opacity .25s}
+.village-world .fx-channel-villagelamp.fx-channel-off~.shop-shade-villagelamp,.village-world .fx-channel-shoplamps.fx-channel-off~.shop-shade-shoplamps,.village-world .fx-channel-shopdesk.fx-channel-off~.shop-shade-shopdesk{opacity:1}
+.village-sun-ray,.shop-sun-ray{position:absolute;top:0;left:0;width:78%;height:72%;background:linear-gradient(139deg,#fff1b45e,transparent 75%);clip-path:polygon(0 0,22% 0,100% 100%,53% 100%);mix-blend-mode:screen;animation:entry-sun-drift 9s ease-in-out infinite}
+.village-sun-floor,.shop-sun-floor{position:absolute;inset:55% 8% 3% 8%;background:radial-gradient(ellipse at 24% 39%,#fff2ac50,transparent 35%),radial-gradient(ellipse at 55% 74%,#fff2b045,transparent 35%);mix-blend-mode:screen;animation:home-glow 7s ease-in-out infinite}
+.shop-sun-ray{top:10%;height:68%;width:72%}
+.shop-sun-floor{inset:49% 9% 6% 6%;background:radial-gradient(ellipse at 34% 34%,#ffed9f52,transparent 36%),radial-gradient(ellipse at 45% 73%,#ffdd9b46,transparent 34%)}
+.shop-dust{background:#fff1ce;border-radius:50%;box-shadow:0 0 5px #fff0b5;opacity:0;animation:forest-pollen var(--dur) ease-in-out infinite;animation-delay:var(--delay)}
+.shop-petal{border-radius:70% 15% 70% 20%;background:linear-gradient(115deg,#fff4df,#f0b6cf 65%,#d58cae);opacity:0}
+.village-scene:is(.pulsing-villagepetals,.pulsing-shoppetals) .shop-petal{animation:entry-petal-float 1.8s ease both;animation-delay:var(--start)}
+.village-scene.pulsing-villagetrail .house-path-dot{animation:house-path-light 1.12s ease both;animation-delay:var(--start)}
+.village-scene .hotpoint[data-channel="villageflight"].burst .sprite-art{animation:village-gull 2.45s ease-in-out both!important}
+@keyframes village-gull{0%,100%{transform:translate(0,0)}24%{transform:translate(-32cqw,-8cqw) rotate(-12deg)}52%{transform:translate(-65cqw,9cqw) rotate(7deg) scale(.85)}78%{transform:translate(-30cqw,22cqw) rotate(14deg)}}
+.shop-disc{position:absolute;left:83.6%;top:39.3%;width:12%;height:3.5%;border-radius:50%;overflow:hidden;transform:rotate(-4deg);opacity:.96}
+.shop-disc i{position:absolute;left:0;top:50%;width:100%;aspect-ratio:1;transform:translateY(-50%) scaleY(.42);border-radius:50%;background:conic-gradient(#1a1a1a 0 35deg,#494441 51deg,#232323 70deg,#1c1b1b 155deg,#55504a 180deg,#232322 220deg,#1b1a19 310deg,#45403d 345deg,#1a1a1a);animation:shop-record-spin 3.5s linear infinite}
+.shop-disc i:after{content:"";position:absolute;inset:34%;border-radius:50%;background:radial-gradient(circle,#c9ad8a 0 7%,#e79b60 8% 56%,#c8744a 57% 100%)}
+@keyframes shop-record-spin{to{transform:translateY(-50%) scaleY(.42) rotate(360deg)}}
+.shop-cover-shine{border-radius:12%;background:linear-gradient(115deg,transparent,#fff4b8b5 48%,transparent 76%);mix-blend-mode:screen;opacity:0}
+.village-scene:is(.pulsing-recordcovers,.pulsing-seedglow,.pulsing-potshine) .shop-cover-shine{animation:shop-cover 1.5s ease both;animation-delay:var(--start)}
+@keyframes shop-cover{0%,100%{opacity:0;transform:translate(-50%,-50%) scaleX(.6)}42%{opacity:.9;transform:translate(-50%,-50%)}}
+.shop-leaf-shine,.shop-seed-leaf{border-radius:70% 12% 72% 17%;background:linear-gradient(120deg,#d2e784,#82ae48,#54793c);opacity:0}
+.village-scene.pulsing-shopleaves .shop-leaf-shine{animation:entry-leaf-sway 1.7s ease both;animation-delay:var(--start)}
+.village-scene.pulsing-seedglow .shop-seed-leaf{animation:forest-greeting 1.8s ease both;animation-delay:var(--start)}
+.shop-star{clip-path:polygon(50% 0,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0 50%,38% 36%);background:#fff4b9;opacity:0}
+.village-scene:is(.pulsing-toolshine,.pulsing-shopgreeting,.pulsing-icecones) .shop-star,.village-scene.pulsing-icevanilla .ice-vanilla-fx .shop-star,.village-scene.pulsing-iceberry .ice-berry-fx .shop-star,.village-scene.pulsing-icepistachio .ice-pistachio-fx .shop-star{animation:forest-greeting 1.6s ease both;animation-delay:var(--start)}
+.shop-ring{border:1.5px solid #fce7ac;border-radius:50%;box-shadow:0 0 8px #ffe2a5;opacity:0}
+.village-scene.pulsing-shoprings .shop-ring-fx .shop-ring,.village-scene.pulsing-icebell .ice-bell-fx .shop-ring{animation:shop-ring 1.6s ease-out both;animation-delay:var(--start)}
+@keyframes shop-ring{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}20%{opacity:.85}100%{opacity:0;transform:translate(-50%,-50%) scale(2)}}
+.shop-drop{border-radius:70% 30% 65% 65%;background:linear-gradient(135deg,#e4f9ff,#69aaca);opacity:0}
+.village-scene.pulsing-shopwater .shop-drop{animation:shop-water 1.35s ease-in both;animation-delay:var(--start)}
+@keyframes shop-water{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}25%{opacity:.9;transform:translate(calc(var(--drift)*.5),-5cqw)}100%{opacity:0;transform:translate(var(--drift),17cqw) rotate(35deg)}}
+.ice-scoop-glow{border-radius:50%;background:radial-gradient(ellipse,var(--scoop),transparent 72%);mix-blend-mode:screen;opacity:0}
+.village-scene.pulsing-icevanilla .ice-vanilla-fx .ice-scoop-glow,.village-scene.pulsing-iceberry .ice-berry-fx .ice-scoop-glow,.village-scene.pulsing-icepistachio .ice-pistachio-fx .ice-scoop-glow{animation:cottage-chair 2.1s ease both}
+.icecream-scene.pulsing-icebell .hotpoint[data-hot="bell"] .hot-icon{animation:ring-burst .5s ease-in-out 3}
+.no-motion .shop-dust,.no-motion .village-world .island-leaf{display:none}
+.no-motion .village-scene .hotpoint[data-channel="villageflight"].burst .sprite-art{animation:none!important}
+.no-motion .village-scene:is(.pulsing-villagepetals,.pulsing-shoppetals) .shop-petal,.no-motion .village-scene.pulsing-villagetrail .house-path-dot,.no-motion .village-scene:is(.pulsing-recordcovers,.pulsing-seedglow,.pulsing-potshine) .shop-cover-shine,.no-motion .village-scene.pulsing-shopleaves .shop-leaf-shine,.no-motion .village-scene.pulsing-seedglow .shop-seed-leaf,.no-motion .village-scene:is(.pulsing-toolshine,.pulsing-shopgreeting,.pulsing-icecones) .shop-star,.no-motion .village-scene.pulsing-shoprings .shop-ring-fx .shop-ring,.no-motion .village-scene.pulsing-icebell .ice-bell-fx .shop-ring,.no-motion .village-scene.pulsing-shopwater .shop-drop,.no-motion .village-scene.pulsing-icevanilla .ice-vanilla-fx .ice-scoop-glow,.no-motion .village-scene.pulsing-iceberry .ice-berry-fx .ice-scoop-glow,.no-motion .village-scene.pulsing-icepistachio .ice-pistachio-fx .ice-scoop-glow{opacity:.82}
+@media(prefers-reduced-motion:reduce){
+ .shop-dust,.village-world .island-leaf{display:none}
+ .village-scene .hotpoint[data-channel="villageflight"].burst .sprite-art{animation:none!important}
+ .village-scene:is(.pulsing-villagepetals,.pulsing-shoppetals) .shop-petal,.village-scene.pulsing-villagetrail .house-path-dot,.village-scene:is(.pulsing-recordcovers,.pulsing-seedglow,.pulsing-potshine) .shop-cover-shine,.village-scene.pulsing-shopleaves .shop-leaf-shine,.village-scene.pulsing-seedglow .shop-seed-leaf,.village-scene:is(.pulsing-toolshine,.pulsing-shopgreeting,.pulsing-icecones) .shop-star,.village-scene.pulsing-shoprings .shop-ring-fx .shop-ring,.village-scene.pulsing-icebell .ice-bell-fx .shop-ring,.village-scene.pulsing-shopwater .shop-drop,.village-scene.pulsing-icevanilla .ice-vanilla-fx .ice-scoop-glow,.village-scene.pulsing-iceberry .ice-berry-fx .ice-scoop-glow,.village-scene.pulsing-icepistachio .ice-pistachio-fx .ice-scoop-glow{opacity:.82}
+}
+.no-motion .shop-disc i{transform:translateY(-50%) scaleY(.42)}
+@media(prefers-reduced-motion:reduce){.shop-disc i{transform:translateY(-50%) scaleY(.42)}}
+
+/* Location 12 — peaceful Salt Road and late-story states. */
+.scene.salt-scene{container-type:inline-size;background:#69b2c7}
+.salt-world,.late-world{isolation:isolate}
+.salt-layer,.late-layer{position:absolute;inset:0;pointer-events:none}
+.salt-world .fx-channel-off *,.late-world .fx-channel-off *{animation:none!important}
+.salt-scene .city-pin .hot-icon{background:#255864ed;color:#fff8dc;border-color:#f1d9a0}
+.salt-scene .city-pin[aria-pressed="true"] .hot-icon{background:#9b7b42ed;color:#fff7d3;box-shadow:0 0 0 2px #e6e8ad80,0 0 14px #fff4bb8c}
+.salt-toolbar .live-actions button:is([data-hot="island"],[data-hot="village"],[data-hot="journal"],[data-hot="button"],[data-hot="arthur"]){background:#3e6466;color:#fff9e6;border-color:#82a59c}
+.salt-scene .city-note{background:#224e60ed;border-color:#dbebd7}
+.salt-ray{position:absolute;left:0;top:0;width:76%;height:66%;background:linear-gradient(138deg,#fff3a75c,transparent 70%);clip-path:polygon(0 0,17% 0,100% 100%,56% 100%);mix-blend-mode:screen;animation:entry-sun-drift 8s ease-in-out infinite}
+.salt-road-light{position:absolute;left:24%;top:63%;width:53%;height:36%;background:radial-gradient(ellipse at 48% 55%,#ffefa642,transparent 68%);mix-blend-mode:screen;animation:home-glow 8s ease-in-out infinite}
+.salt-glint,.salt-petal,.salt-foam-ring{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);transform:translate(-50%,-50%);pointer-events:none}
+.salt-glint{background:#fcf8db;box-shadow:0 0 5px #fff5c5;border-radius:90%;opacity:0;animation:salt-glint var(--dur) ease-in-out infinite;animation-delay:var(--delay)}
+@keyframes salt-glint{0%,100%{opacity:.1;transform:translate(-50%,-50%) scaleX(.65)}42%{opacity:.9;transform:translate(-50%,-50%) scaleX(1.3)}}
+.salt-petal{border-radius:70% 10% 72% 15%;background:linear-gradient(110deg,#fff7d7,#ffb7e4 60%,#da92be);opacity:0;box-shadow:0 1px 2px #3b675c55}
+.salt-scene.pulsing-saltpetals .salt-petal{animation:entry-petal-float 1.75s ease both;animation-delay:var(--start)}
+.salt-scene.pulsing-saltpath .house-path-dot{animation:house-path-light .75s ease both;animation-delay:var(--start)}
+.salt-foam-ring{border:1.5px solid #f9fffbdc;box-shadow:0 0 10px #d9ffff66;border-radius:50%;opacity:0}
+.salt-scene.pulsing-saltfoam .salt-foam-ring{animation:salt-ring 1.4s ease-out both;animation-delay:var(--start)}
+@keyframes salt-ring{0%{opacity:0;transform:translate(-50%,-50%) scale(.55)}25%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) scale(1.65)}}
+.salt-scene .hotpoint[data-channel="saltfly"].burst .sprite-art{animation:salt-gull 2.4s ease-in-out both!important}
+@keyframes salt-gull{0%,100%{transform:translate(0,0)}28%{transform:translate(-35cqw,-12cqw) rotate(-14deg) scale(.92)}54%{transform:translate(-65cqw,8cqw) rotate(6deg) scale(.75)}78%{transform:translate(-29cqw,20cqw) rotate(10deg)}}
+.salt-scene .hotpoint[data-channel="saltflutter"].burst .sprite-art{animation:salt-butterfly 2.4s ease-in-out both!important}
+@keyframes salt-butterfly{0%,100%{transform:translate(0,0)}24%{transform:translate(-22cqw,-26cqw) rotate(-13deg) scaleX(.78)}54%{transform:translate(-63cqw,-17cqw) rotate(13deg) scale(1.1)}78%{transform:translate(-34cqw,-40cqw) rotate(-10deg) scaleX(.8)}}
+.late-city-glow{position:absolute;inset:17% 10% 12% 22%;background:radial-gradient(ellipse at 66% 35%,#f8d59d52,transparent 58%);mix-blend-mode:screen;animation:home-glow 7s ease-in-out infinite}
+.late-city-ground{position:absolute;inset:51% 8% 3% 31%;background:radial-gradient(ellipse at 55% 70%,#ffe2a74c,transparent 63%);mix-blend-mode:screen;animation:home-glow 7s ease-in-out infinite}
+.late-home-glow{position:absolute;inset:20% 6% 26%;background:radial-gradient(ellipse at 49% 45%,#ffe8ac78,transparent 66%);mix-blend-mode:screen;animation:home-glow 8s ease-in-out infinite}
+.late-home-floor{position:absolute;inset:58% 5% 0;background:radial-gradient(ellipse at 50% 52%,#ffe5a75d,transparent 75%);mix-blend-mode:screen;animation:home-glow 8s ease-in-out infinite}
+.late-warning{background:#f4ebd7;padding:11px 12px;border-left:3px solid #b99c61;border-radius:8px}
+.late-details{margin:12px 0;border:1px solid #d7c9a8;border-radius:12px;padding:10px 13px;background:#fffaf0}
+.late-details summary{cursor:pointer;min-height:38px;font-weight:750;color:#385a5b;padding:7px 0}
+.late-link-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.phoenix-portrait{position:relative;overflow:hidden;border-radius:18px;background:#183c4b;margin:8px auto 14px;max-width:450px;aspect-ratio:2/3}
+.phoenix-portrait img{width:100%;height:100%;object-fit:contain;display:block}
+.phoenix-sparks{position:absolute;inset:0;pointer-events:none}
+.phoenix-sparks i{position:absolute;left:var(--x);top:var(--y);width:5px;height:5px;background:#ffcb67;border-radius:50%;box-shadow:0 0 8px 2px #ff9c44;animation:phoenix-spark 4.2s ease-in-out infinite;animation-delay:var(--delay);opacity:.2}
+@keyframes phoenix-spark{0%,100%{opacity:0;transform:translateY(18px) scale(.5)}30%{opacity:.9}80%{opacity:.5;transform:translateY(-38px) scale(.7)}}
+.memory-card{position:relative;max-width:480px;margin:0 auto 16px;background:#fff6df;overflow:hidden;border:1px solid #d2c3a0;border-radius:18px;box-shadow:0 5px 0 #ad9b7338}
+.memory-card>img{width:100%;height:270px;object-fit:cover;display:block}
+.memory-caption{padding:22px;background:linear-gradient(#fff8e9,#ebddbe)}
+.memory-caption span{color:#617d75;font-size:.71rem;font-weight:800;letter-spacing:.13em}
+.memory-caption h2{margin:8px 0}
+.report-paper{padding:23px;margin:12px auto 18px;max-width:540px;background:#fff9e9;border:1px solid #d6c5a0;border-radius:10px;box-shadow:0 4px 1px #ad9a772d}
+.report-paper h3{border-top:1px solid #ddceb1;padding-top:13px;margin-top:17px}
+.no-motion .salt-world .island-leaf,.no-motion .phoenix-sparks{display:none}
+.no-motion .salt-scene .hotpoint:is([data-channel="saltfly"],[data-channel="saltflutter"]).burst .sprite-art{animation:none!important}
+.no-motion .salt-scene.pulsing-saltpath .house-path-dot,.no-motion .salt-scene.pulsing-saltfoam .salt-foam-ring,.no-motion .salt-scene.pulsing-saltpetals .salt-petal{opacity:.8}
+@media(prefers-reduced-motion:reduce){
+ .salt-world .island-leaf,.phoenix-sparks{display:none}
+ .salt-scene .hotpoint:is([data-channel="saltfly"],[data-channel="saltflutter"]).burst .sprite-art{animation:none!important}
+ .salt-scene.pulsing-saltpath .house-path-dot,.salt-scene.pulsing-saltfoam .salt-foam-ring,.salt-scene.pulsing-saltpetals .salt-petal{opacity:.8}
+}
+.phoenix-actions{display:grid;grid-template-columns:1fr 52px;gap:8px;max-width:450px;margin:0 auto}
+.phoenix-status{max-width:450px;margin:8px auto}
+.phoenix-halo{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 16% 26%,#fda43b77,transparent 34%),radial-gradient(ellipse at 84% 26%,#fda43b77,transparent 34%);mix-blend-mode:screen}
+.phoenix-portrait.phoenix-flare .phoenix-halo{animation:cottage-chair 2.2s ease both}
+.no-motion .phoenix-portrait.phoenix-flare .phoenix-halo{animation:none!important;opacity:.75}
+@media(prefers-reduced-motion:reduce){.phoenix-portrait.phoenix-flare .phoenix-halo{animation:none!important;opacity:.75}}
+
+/* Location 13 — spring, completed garden, private digital keepsake */
+.scene.spring-scene{container-type:inline-size;background:#67b0be}
+.spring-world{isolation:isolate}
+.spring-layer{position:absolute;inset:0;pointer-events:none}
+.spring-world .fx-channel-off *{animation:none!important}
+.spring-scene .city-pin .hot-icon{background:#245662ed;color:#fff8dc;border-color:#f1d9a0}
+.spring-scene .city-pin[aria-pressed="true"] .hot-icon{background:#8c7139ed;color:#fff7d3}
+.spring-toolbar .live-actions button:is([data-hot="keepsake"],[data-hot="epilogue"],[data-hot="chat"]){background:#3e6466;color:#fff9e6;border-color:#82a59c}
+.spring-scene .city-note{background:#224e60ed;border-color:#dbebd7}
+.spring-sun{position:absolute;inset:0;background:radial-gradient(ellipse at 6% 7%,#fff0aa5b,transparent 57%);mix-blend-mode:screen;animation:home-glow 8s ease-in-out infinite}
+.spring-petal,.spring-lantern{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);pointer-events:none}
+.spring-petal{background:linear-gradient(135deg,#fff9e2,#fbb4ca);border-radius:70% 20% 70% 25%;box-shadow:0 1px 3px #7b927374;animation:spring-petal var(--dur) ease-in-out infinite;animation-delay:var(--delay)}
+@keyframes spring-petal{0%,100%{opacity:0;transform:translate(0,-4cqw) rotate(5deg)}18%{opacity:.9}75%{opacity:.65;transform:translate(var(--drift),12cqw) rotate(330deg)}}
+.spring-lantern{background:radial-gradient(ellipse,#ffe39f9c,transparent 66%);transform:translate(-50%,-50%);animation:home-glow 5s ease-in-out infinite;animation-delay:var(--delay);mix-blend-mode:screen}
+.spring-scene.pulsing-springtrail .house-path-dot{animation:house-path-light .75s ease both;animation-delay:var(--start)}
+.spring-scene.pulsing-springbloom .salt-petal{animation:entry-petal-float 1.8s ease both;animation-delay:var(--start)}
+.spring-scene.pulsing-springfoam .salt-foam-ring{animation:salt-ring 1.4s ease-out both;animation-delay:var(--start)}
+.spring-scene .hotpoint[data-channel="springfly"].burst .sprite-art{animation:salt-gull 2.4s ease-in-out both!important}
+.spring-scene .hotpoint[data-channel="springflutter"].burst .sprite-art{animation:salt-butterfly 2.4s ease-in-out both!important}
+.final-summary{display:flex;align-items:center;gap:12px;border:1px solid #bfd0be;border-radius:18px;background:#f2f5e3;padding:16px;margin:18px 0;color:#224a48}
+.final-summary h2{font-size:1.3rem;margin:0 0 6px}
+.final-summary p{margin:0 0 3px;font-weight:700}
+.final-summary small{display:block;line-height:1.4}
+.final-flower{flex:0 0 65px}
+.final-flower img{width:100%;object-fit:contain;animation:final-flower-sway 4s ease-in-out infinite}
+@keyframes final-flower-sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.finish-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.finish-cards .illustrated-link{min-width:0}
+.finish-cards .illustrated-link img{height:106px;width:100%;object-fit:cover}
+.finish-cards .illustrated-link div{overflow-wrap:anywhere;font-size:.95rem}
+.final-links{display:grid;gap:9px;margin:14px 0}
+.final-links a{margin:0}
+.final-postcard{background:#fffdf3;border:1px solid #d0c9a8;border-radius:20px;overflow:hidden;box-shadow:0 8px 22px #385a5222;margin-bottom:18px}
+.final-postcard>img{display:block;width:100%;height:clamp(250px,55vw,460px);object-fit:cover;object-position:center 43%}
+.postcard-copy{padding:22px 18px;text-align:center;color:#214d4d}
+.postcard-copy h2{margin:10px 0 4px;line-height:1.18}
+.postcard-copy>small{letter-spacing:.14em;color:#657b70}
+.postcard-copy p{line-height:1.5}
+.postcard-flowers{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:290px;margin:14px auto}
+.postcard-flowers img{width:100%;aspect-ratio:1;object-fit:contain}
+.postcard-copy .postcard-name{font-weight:bold}
+.postcard-note,.personal-letter{white-space:pre-wrap;overflow-wrap:anywhere}
+.postcard-note{background:#f2f0df;padding:14px;border-radius:12px}
+.letter-emblem{text-align:center;font-size:3.2rem}
+.david-photo{margin:0 auto 18px;max-width:350px}
+.david-photo img{width:100%;border-radius:14px;box-shadow:0 6px 18px #315d4b30}
+.epilogue-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end;background:#e9f2e0;border-radius:14px;padding:10px}
+.epilogue-pair img{width:100%;height:190px;object-fit:contain}
+.garden-complete .flower img{animation:final-flower-sway 4s ease-in-out infinite}
+.garden-complete .flower:nth-child(3n) img{animation-delay:-1.5s}
+.garden-complete .flower:nth-child(3n+1) img{animation-delay:-2.6s}
+.no-motion .spring-world .spring-petal{display:none}
+.no-motion .spring-scene .hotpoint:is([data-channel="springfly"],[data-channel="springflutter"]).burst .sprite-art,.no-motion .garden-complete .flower img,.no-motion .final-flower img{animation:none!important}
+.no-motion .spring-scene.pulsing-springtrail .house-path-dot,.no-motion .spring-scene.pulsing-springbloom .salt-petal,.no-motion .spring-scene.pulsing-springfoam .salt-foam-ring{opacity:.8}
+@media(prefers-reduced-motion:reduce){
+ .spring-world .spring-petal{display:none}
+ .spring-scene .hotpoint:is([data-channel="springfly"],[data-channel="springflutter"]).burst .sprite-art,.garden-complete .flower img,.final-flower img{animation:none!important}
+ .spring-scene.pulsing-springtrail .house-path-dot,.spring-scene.pulsing-springbloom .salt-petal,.spring-scene.pulsing-springfoam .salt-foam-ring{opacity:.8}
+}
+
+/* Audit: neutral first entry, legible navigation and a stage-06 object. */
+.start-hero{position:relative;min-height:310px;overflow:hidden;border-radius:24px;box-shadow:var(--shadow);background:#245365;margin-bottom:18px;display:grid;align-items:end;isolation:isolate}
+.start-hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%;z-index:-1}
+.start-hero>div{background:linear-gradient(transparent,#163945f5 30%);padding:65px 22px 20px;color:#fff9e9}
+.start-hero h2{color:#fff9e9;font-size:clamp(1.35rem,4.4vw,1.95rem);line-height:1.18}
+.start-hero p{margin:12px 0 0;color:#fff9e9}
+.start-warning summary{cursor:pointer;font-weight:700;min-height:44px;display:list-item;padding:11px 6px;color:#214b52}
+.start-warning{padding:0 6px;border:1px solid #b8c9c0;border-radius:12px}
+.stage-quick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:16px}
+.stage-quick>*{text-align:center;white-space:normal;min-width:0;padding:10px}
+#stage-openings{scroll-margin-top:16px}
+.poll-save-status:empty{display:none}
+.typewriter-display{padding:16px;border:1px solid #c9d6c7;border-radius:22px;background:#f8f6e8;box-shadow:var(--shadow);position:relative;margin-bottom:18px}
+.typewriter-display>img{display:block;width:min(100%,320px);margin:auto;object-fit:contain;height:auto}
+.typewriter-ticks{position:absolute;left:12%;right:12%;top:36%;height:22%;display:flex;justify-content:space-around;pointer-events:none}
+.typewriter-ticks i{opacity:0;height:10px;width:10px;border-radius:50%;background:#dfbe72;box-shadow:0 0 14px #f8ecc5;transform:translateY(15px)}
+.typewriter-typing .typewriter-ticks i{animation:key-glint .36s ease both;animation-delay:calc(var(--i)*.14s)}
+@keyframes key-glint{0%,100%{opacity:0;transform:translateY(10px)}40%{opacity:1;transform:translateY(-10px)}}
+.no-motion .typewriter-typing .typewriter-ticks i{animation:none;opacity:.6;transform:none}
+@media(prefers-reduced-motion:reduce){.typewriter-typing .typewriter-ticks i{animation:none;opacity:.6;transform:none}}
+/* Preserve 44px hit targets even when the icon itself is small. */
+.back,.small-link,.scene-ui button,.map-note button,.map-live-button,.pin{min-height:44px;min-width:44px}
+.back,.small-link{display:inline-flex;align-items:center}
+.scene-controls button{flex-shrink:0}
+.field,.chatbox textarea,.composer textarea{font-size:16px}
+.page-title h1,.stage-header h1,.card h2,.card p,.cottage-shortcut strong,.location-list span,.live-actions button{overflow-wrap:anywhere}
+@media(max-width:380px){.stage-quick{grid-template-columns:1fr}.scene-chip{max-width:44%;padding:5px 7px}.scene-controls{gap:4px}.scene-controls button{padding:7px 8px}.flower img{max-width:100%;height:auto}}
+/* Selection card below the map: the pier cannot be hidden under it. */
+.map-shell>.map-arrival.selected{position:relative;inset:auto;margin:8px 0 0;background:#234c50;color:#fffcee;z-index:auto;backdrop-filter:none;overflow:visible;min-height:74px}
+.map-shell>.map-arrival>div{min-width:0}
+.map-shell>.map-arrival .btn{max-width:42%}
