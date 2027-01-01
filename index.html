@@ -7,9 +7,9 @@
 <link rel="stylesheet" href="./assets/css/club-community.css?v=3">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <script defer src="./assets/js/club-community.js?v=3"></script>
-<link rel="stylesheet" href="./assets/css/club-platform.css?v=1">
-<script defer src="./assets/js/club-platform.js?v=1"></script>
-<script defer src="./assets/js/app-pages.js?v=37"></script>
+<link rel="stylesheet" href="./assets/css/club-platform.css?v=2">
+<script defer src="./assets/js/club-platform.js?v=2"></script>
+<script defer src="./assets/js/app-pages.js?v=38"></script>
 
 </head><body>
 <div id="splash" class="splash" role="dialog" aria-modal="true" aria-label="Вітальна заставка" hidden>
@@ -65,7 +65,7 @@
    <form id="profile-form"><label for="display-name">Читацьке ім’я</label><input id="display-name" maxlength="80" required autocomplete="nickname"><button class="primary" type="submit">Зберегти профіль</button></form>
    <p class="fine">Твої особисті записи приватні. Читацьке ім’я відображається лише поруч із повідомленнями, які ти сама публікуєш у спільноті.</p>
   </details>
-  <a id="admin-entry" class="secondary-next" href="./admin/" hidden>⚙ Адміністративна панель →</a>
+  <a id="admin-entry" class="secondary-next" href="./admin/" hidden>⚙ Адміністративна панель →</a><details class="cp-install"><summary>📱 Додати клуб на телефон</summary><p><strong>iPhone:</strong> відкрий клуб у Safari, обери «Поділитися» → «На початковий екран».</p><p><strong>Android:</strong> відкрий меню Chrome та обери «Встановити застосунок» або «Додати на головний екран».</p><p class="fine">Для матеріалів і чату потрібне з’єднання з інтернетом.</p></details>
  </div>
  <nav id="profile-nav" class="profile-nav" aria-label="Розділи особистого кабінету" hidden>
   <a href="#profile" data-profile-tab="shelf"><span aria-hidden="true">📚</span>Полиця</a>
@@ -73,7 +73,7 @@
   <a href="#profile/statistics" data-profile-tab="statistics"><span aria-hidden="true">📊</span>Статистика</a>
  </nav>
  <section id="profile-shelf" class="panel profile-section" hidden aria-labelledby="profile-shelf-heading"><h2 id="profile-shelf-heading">Моя книжкова полиця</h2><div id="cp-profile-books" hidden></div><div id="profile-books"></div><div id="cp-journal" hidden></div><div id="profile-collection" class="profile-collection"></div></section>
- <section id="profile-passport" class="panel profile-section" hidden aria-labelledby="profile-passport-heading"><h2 id="profile-passport-heading">Мій читацький паспорт</h2><div id="profile-tickets"></div><section id="profile-memento" class="passport-section" hidden></section></section>
+ <section id="profile-passport" class="panel profile-section" hidden aria-labelledby="profile-passport-heading"><h2 id="profile-passport-heading">Мій читацький паспорт</h2><div id="cp-profile-passport" hidden></div><div id="profile-tickets"></div><section id="profile-memento" class="passport-section" hidden></section></section>
  <section id="profile-statistics" class="panel profile-section" hidden aria-labelledby="profile-statistics-heading"><h2 id="profile-statistics-heading">Моя читацька статистика</h2><div id="cp-profile-stats" hidden></div><section id="profile-stats" class="reader-stats" hidden></section><div id="profile-stats-empty"></div></section>
 </section>
 </div>

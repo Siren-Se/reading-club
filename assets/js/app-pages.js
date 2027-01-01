@@ -52,7 +52,7 @@
  if(user&&profile){try{const target=sessionStorage.getItem('rc-return-view');if(typeof target==='string'&&/^(?:community(?:\/(?:recommendations|polls|announcements))?|seasons|season\/[a-z0-9-]+(?:\/\d+)?)$/.test(target)){sessionStorage.removeItem('rc-return-view');if(location.hash!=='#'+target)location.hash=target;setView(target.split('/')[0]);return;}}catch{}}
  const [name,sub]=location.hash.slice(1).split('/');
  if(name==='christmas-flight'&&user&&profile){const id=sub==='stage'?'terminal-board':Object.hasOwn(pagePaths,'terminal-'+sub)?'terminal-'+sub:'terminal-ticket';location.replace(seasonURL(id));return;}
- setView(['home','seasons','community','profile','season'].includes(name)?name:(user?(profile?'seasons':'profile'):'home'));
+ setView(['home','seasons','community','profile','season'].includes(name)?name:(user?(profile?'home':'profile'):'home'));
  }
  let clubCommunityRevision=0;
  function renderClubCommunity(){const root=real('club-community');if(!root)return;show('community-guest',!user);root.hidden=!user||!profile; if(!user||!profile){++clubCommunityRevision;root.replaceChildren();return;} const initial=location.hash.slice(1).split('/')[1]||'lounge';if(root.children.length&&root.dataset.channel===initial)return;const rev=++clubCommunityRevision,uid=user.id,token=epoch; if(!window.RCCommunity){root.textContent='Не вдалося завантажити спільноту. Онови сторінку.';return;} window.RCCommunity.mount(root,{db,user,profile,initial,active:()=>rev===clubCommunityRevision&&token===epoch&&uid===user?.id&&currentView==='community'});}
