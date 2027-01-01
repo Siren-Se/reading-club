@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Reading Club · Книжковий клуб",
+  "short_name": "Reading Club",
+  "lang": "uk",
+  "start_url": "./#home",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f1e6",
+  "theme_color": "#193c30",
+  "description": "Спільні читання, книжкові сезони та розмови українською.",
+  "icons": [
+    {"src":"./assets/icons/club-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./assets/icons/club-512.png","sizes":"512x512","type":"image/png","purpose":"any"}
+  ]
+}

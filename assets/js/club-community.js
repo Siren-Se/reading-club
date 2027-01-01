@@ -31,13 +31,23 @@
   }
   emoji.onclick=()=>{picker.hidden=!picker.hidden;emoji.setAttribute('aria-expanded',String(!picker.hidden));};
   feedback.setAttribute('role','status');inputRow.append(emoji,body,send);form.append(picker,inputRow,feedback,node('p','Лише для учасників цієї розмови. Приватні нотатки не публікуються.','club-chat-privacy'));
-  root.append(top,description,area,form);
-  let rows=[],admin=false,oldest=null,hasOlder=false,busy=false,posting=false,pending=false,pendingBottom=false,signature='',loaded=false,newBelow=false;
+  const pinnedBar=node('div',undefined,'club-chat-pinned');pinnedBar.hidden=true;
+  const contextBar=node('div',undefined,'club-chat-context');contextBar.hidden=true;
+  const contextText=node('div'),cancelContext=button('×','club-chat-icon-button');cancelContext.setAttribute('aria-label','Скасувати відповідь або редагування');contextBar.append(contextText,cancelContext);form.prepend(contextBar);
+  root.append(top,description,pinnedBar,area,form);
+  let rows=[],admin=false,oldest=null,hasOlder=false,busy=false,posting=false,pending=false,pendingBottom=false,signature='',loaded=false,newBelow=false,replyTo=null,editing=null,savedDraft='',lastMarked=0,readBusy=false;
   const ready=()=>isActive(root,active);
   const status=(text,bad=false)=>{if(ready()){feedback.textContent=text;feedback.classList.toggle('error',bad);}};
   const nearBottom=()=>viewport.scrollHeight-viewport.scrollTop-viewport.clientHeight<70;
-  function toBottom(){viewport.scrollTop=viewport.scrollHeight;newBelow=false;jump.hidden=true;}
-  viewport.addEventListener('scroll',()=>{if(nearBottom()){newBelow=false;jump.hidden=true;}else jump.hidden=false;});
+  const changed=()=>window.dispatchEvent(new CustomEvent('rc-hub-changed'));
+  async function markRead(){const id=rows.at(-1)?.id||0;const bounds=viewport.getBoundingClientRect();if(!ready()||document.hidden||bounds.bottom<=0||bounds.top>=window.innerHeight||!nearBottom()||readBusy||id<=lastMarked)return;readBusy=true;try{await call(db,'discussion','mark_read',{...scope,id});lastMarked=id;changed();}catch{}finally{readBusy=false;}}
+  function toBottom(){viewport.scrollTop=viewport.scrollHeight;newBelow=false;jump.hidden=true;void markRead();}
+  function clearContext(restore=true){if(editing&&restore)body.value=savedDraft;editing=null;replyTo=null;contextBar.hidden=true;send.setAttribute('aria-label','Надіслати повідомлення');resize();}
+  cancelContext.onclick=()=>clearContext();
+  function setContext(m,edit){if(editing)clearContext();if(edit){savedDraft=body.value;editing=m.id;body.value=m.body;send.setAttribute('aria-label','Зберегти редагування');}else{replyTo=m.id;}contextText.replaceChildren(node('strong',edit?'Редагування':'Відповідь: '+m.author),node('small',m.body.slice(0,140)));contextBar.hidden=false;resize();body.focus();}
+  async function mutate(action,data){if(!ready())return;try{await call(db,'discussion',action,{...scope,...data});if(ready()){void load(false);changed();}}catch(e){status(errorText(e),true);}}
+  
+  viewport.addEventListener('scroll',()=>{if(nearBottom()){newBelow=false;jump.hidden=true;void markRead();}else jump.hidden=false;});
   jump.onclick=toBottom;
   function resize(){body.style.height='auto';body.style.height=Math.min(body.scrollHeight,120)+'px';send.disabled=posting||!body.value.trim();}body.addEventListener('input',resize);
   body.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();if(!send.disabled)form.requestSubmit();}});
@@ -49,9 +59,21 @@
    const msg=node('p',m.body,'club-chat-body'),meta=node('div',undefined,'club-chat-meta'),time=node('time',timeFormat.format(new Date(m.created_at)));
    time.dateTime=m.created_at;time.title=fmt(m.created_at);meta.append(time);
    if(m.mine){const check=node('span','✓','club-chat-check');check.setAttribute('aria-label','Надіслано');meta.append(check);}
-   if(m.mine||admin){const remove=button('⋯','club-chat-delete');remove.setAttribute('aria-label','Видалити повідомлення');remove.title='Видалити повідомлення';
-    remove.onclick=async()=>{if(!ready()||!confirm('Видалити це повідомлення з розмови?'))return;remove.disabled=true;try{await call(db,'discussion','delete',{...scope,id:m.id});if(ready()){rows=rows.filter(r=>r.id!==m.id);render(false,false);void load(false);}}catch(e){status(errorText(e),true);remove.disabled=false;}};meta.append(remove);}
-   bubble.append(name,msg,meta);if(!m.mine)item.append(avatar);item.append(bubble);return item;
+   if(m.edited_at)meta.prepend(node('span','змінено','club-chat-edited'));
+   const tools=node('details',undefined,'club-chat-actions'),summary=node('summary','⋯');summary.setAttribute('aria-label','Дії з повідомленням');tools.append(summary);
+   const actions=node('div',undefined,'club-chat-action-list'),replyButton=button('↩ Відповісти','club-chat-action');
+   replyButton.onclick=()=>{tools.open=false;setContext(m,false);};actions.append(replyButton);
+   if(m.mine){const edit=button('✎ Редагувати','club-chat-action');edit.onclick=()=>{tools.open=false;setContext(m,true);};actions.append(edit);}
+   if(admin){const pin=button(m.pinned?'Відкріпити':'📌 Закріпити','club-chat-action');pin.onclick=()=>{tools.open=false;void mutate('pin',{id:m.id,pinned:!m.pinned});};actions.append(pin);}
+   if(m.mine||admin){const remove=button('Видалити','club-chat-action club-chat-delete');remove.setAttribute('aria-label','Видалити повідомлення');remove.onclick=async()=>{if(!ready()||!confirm('Видалити це повідомлення з розмови?'))return;tools.open=false;remove.disabled=true;try{await call(db,'discussion','delete',{...scope,id:m.id});if(ready()){rows=rows.filter(r=>r.id!==m.id);render(false,false);void load(false);changed();}}catch(e){status(errorText(e),true);remove.disabled=false;}};actions.append(remove);}
+   tools.append(actions);meta.append(tools);
+   if(m.reply){const quote=node('div',undefined,'club-reply-quote');quote.append(node('strong',m.reply.author||'Читач'),node('span',m.reply.body||''));bubble.append(name,quote,msg);}
+   else bubble.append(name,msg);
+   const reacts=node('div',undefined,'club-chat-reactions');
+   for(const r of m.reactions||[]){const b=button(r.emoji+' '+r.count,'club-reaction');b.setAttribute('aria-pressed',String(r.mine));b.onclick=()=>void mutate('react',{id:m.id,reaction:r.emoji});reacts.append(b);}
+   const reactMenu=node('details',undefined,'club-reaction-menu'),reactSummary=node('summary','♡');reactSummary.setAttribute('aria-label','Додати реакцію');const choices=node('div',undefined,'club-reaction-choices');
+   for(const r of ['❤️','😂','🔥','👍','🥹']){const b=button(r,'club-reaction');b.setAttribute('aria-label','Реакція '+r);b.onclick=()=>{reactMenu.open=false;void mutate('react',{id:m.id,reaction:r});};choices.append(b);}reactMenu.append(reactSummary,choices);reacts.append(reactMenu);bubble.append(reacts,meta);
+   if(!m.mine)item.append(avatar);item.append(bubble);return item;
   };
   function render(forceBottom=false,prepend=false){
    const nextSignature=JSON.stringify([rows,admin,hasOlder]);if(signature===nextSignature){if(forceBottom)toBottom();return;}
@@ -76,12 +98,14 @@
     const result=await call(db,'discussion','list',{...scope,...(previous&&oldest!=null?{before:oldest}:{})});if(!ready())return;
     const incoming=Array.isArray(result?.messages)?[...result.messages].reverse():[];
     admin=result.admin===true;
+    lastMarked=Math.max(lastMarked,Number(result.read_id)||0);
+    if(result.pinned){pinnedBar.replaceChildren(node('strong','📌 '+(result.pinned.author||'Читач')),node('span',result.pinned.body||''));pinnedBar.hidden=false;}else pinnedBar.hidden=true;
     if(previous){const merged=new Map(rows.map(m=>[m.id,m]));for(const m of incoming)merged.set(m.id,m);rows=[...merged.values()].sort((a,b)=>a.id-b.id);hasOlder=incoming.length===40;}
     else if(incoming.length===40&&rows.length&&rows.some(m=>m.id>=incoming[0].id&&m.id<=incoming.at(-1).id)){
      // Keep loaded history and replace the server's latest slice (including deletions).
      const previousOldest=oldest,history=rows.filter(m=>m.id<incoming[0].id);rows=[...history,...incoming];if(!history.length&&previousOldest!==incoming[0].id)hasOlder=true;
     }else{rows=incoming;hasOlder=incoming.length===40;}
-    oldest=rows[0]?.id??null;render(forceBottom,previous);
+    oldest=rows[0]?.id??null;render(forceBottom,previous);if(nearBottom())void markRead();
     connection.textContent='Автоматичне оновлення';connection.classList.remove('is-offline');
     if(!posting&&feedback.classList.contains('error')&&feedback.dataset.sync==='true'){status('');delete feedback.dataset.sync;}
    }catch(e){if(ready()){connection.textContent='Не вдалося оновити';connection.classList.add('is-offline');if(!loaded){feed.replaceChildren(node('p',errorText(e),'club-chat-empty'));}if(!posting&&!feedback.textContent){status(errorText(e),true);feedback.dataset.sync='true';}}}
@@ -91,7 +115,7 @@
   form.onsubmit=async e=>{
    e.preventDefault();const message=body.value.trim();if(!ready()||!message||posting)return;
    posting=true;send.disabled=emoji.disabled=true;picker.hidden=true;emoji.setAttribute('aria-expanded','false');delete feedback.dataset.sync;status('Надсилаємо…');
-   try{await call(db,'discussion','post',{...scope,body:message});if(ready()){if(body.value.trim()===message)body.value='';status('');void load(false,true);}}
+   try{const edit=editing;await call(db,'discussion',edit?'edit':'post',{...scope,body:message,...(edit?{id:edit}:replyTo?{reply_to:replyTo}:{})});if(ready()){if(edit){clearContext(true);}else{if(body.value.trim()===message)body.value='';clearContext(false);}status('');void load(false,!edit);changed();}}
    catch(e){status(errorText(e),true);}
    finally{posting=false;if(ready()){emoji.disabled=false;resize();}}
   };
@@ -105,7 +129,7 @@
   const refresh=button('↻ Оновити'),status=node('p','','fine club-feedback'),feed=node('div',undefined,'club-feed');status.setAttribute('role','status');top.append(heading,refresh);root.append(top,status,feed);
   let busy=false,rev=0;
   const ready=()=>isActive(root,active),message=(s,bad=false)=>{if(ready()){status.textContent=s;status.classList.toggle('error',bad);}};
-  async function act(action,data){if(!ready()||busy)return;busy=true;message('Зберігаємо…');try{await call(db,'ballot',action,data);busy=false;if(ready())await load();message(action==='vote'?'Твій голос зараховано.':action==='create'?'Голосування відкрито.':'Голосування завершено.');}catch(e){busy=false;message(errorText(e),true);}}
+  async function act(action,data){if(!ready()||busy)return;busy=true;message('Зберігаємо…');try{await call(db,'ballot',action,data);busy=false;if(ready())await load();message(action==='vote'?'Твій голос зараховано.':action==='create'?'Голосування відкрито.':'Голосування завершено.');window.dispatchEvent(new CustomEvent('rc-hub-changed'));}catch(e){busy=false;message(errorText(e),true);}}
   function pollCard(p,admin){
    const c=node('article',undefined,'club-poll-card'),open=!p.closed_at,top=node('div',undefined,'club-poll-top');
    top.append(node('span',open?'Голосування відкрите':'Завершено','club-pill'),node('small',fmt(p.created_at),'fine'));
@@ -140,17 +164,31 @@
   }
   refresh.onclick=()=>void load();void load();
  }
- function mount(root,{db,user,profile,active=()=>true}){
+ function mountAnnouncements(root,{db,active=()=>true}){
+  root.replaceChildren();root.classList.remove('club-thread','club-polls');root.classList.add('club-announcements');
+  const top=node('div',undefined,'club-thread-head'),titles=node('div');titles.append(node('h3','Оголошення клубу'),node('p','Новини сезонів та важливі повідомлення від адміністрації.','fine'));const refresh=button('↻ Оновити');top.append(titles,refresh);
+  const notice=node('p','','fine club-feedback'),feed=node('div',undefined,'club-feed');notice.setAttribute('role','status');root.append(top,notice,feed);
+  let busy=false;const ready=()=>isActive(root,active);const report=(s,bad=false)=>{if(ready()){notice.textContent=s;notice.classList.toggle('error',bad);}};
+  async function act(action,data){if(!ready()||busy)return;busy=true;try{await call(db,'hub',action,data);busy=false;await load();window.dispatchEvent(new CustomEvent('rc-hub-changed'));report(action==='create_announcement'?'Оголошення опубліковано.':'Оголошення перенесено в архів.');}catch(e){busy=false;report(errorText(e),true);}}
+  async function load(){if(!ready()||busy)return;busy=true;refresh.disabled=true;try{const data=await call(db,'hub','list');if(!ready())return;feed.replaceChildren();const announcements=data?.announcements||[];
+   if(!announcements.length)feed.append(node('div','Нових оголошень поки немає.','club-empty'));
+   for(const a of announcements){const c=node('article',undefined,'club-poll-card');c.append(node('small',fmt(a.created_at),'fine'),node('h3',a.title),node('p',a.body,'club-announcement-body'));if(data.admin){const b=button('Архівувати');b.onclick=()=>{if(confirm('Прибрати це оголошення з активної стрічки?'))void act('archive_announcement',{id:a.id});};c.append(b);}feed.append(c);}
+   if(data.admin){const metrics=data.moderation;if(metrics)feed.append(node('p','У спільноті: '+metrics.messages+' повідомлень · '+metrics.last7+' за 7 днів · '+metrics.active_authors+' активних авторів','fine'));const f=node('form',undefined,'club-poll-create'),t=node('input'),b=node('textarea'),tl=node('label','Заголовок'),bl=node('label','Повідомлення'),submit=node('button','Опублікувати оголошення','primary');t.maxLength=160;t.required=true;b.maxLength=3000;b.required=true;b.rows=4;tl.append(t);bl.append(b);submit.type='submit';f.append(node('h3','Нове оголошення'),tl,bl,submit);f.onsubmit=e=>{e.preventDefault();if(confirm('Опублікувати оголошення для учасників клубу?'))void act('create_announcement',{title:t.value,body:b.value});};feed.append(f);}
+   if(announcements.length&&Number(data.unread?.announcements)>0&&!document.hidden){await call(db,'hub','read_announcements',{id:announcements[0].id});if(ready())window.dispatchEvent(new CustomEvent('rc-hub-changed'));}
+   }catch(e){report(errorText(e),true);}finally{busy=false;refresh.disabled=false;}}
+  refresh.onclick=()=>void load();void load();
+ }
+ function mount(root,{db,user,profile,active=()=>true,initial='lounge'}){
   root.replaceChildren();
   const tabs=node('nav',undefined,'club-community-tabs');tabs.setAttribute('aria-label','Розділи спільноти');
   const content=node('section',undefined,'panel club-community-content');
-  const items=[['lounge','💬','Вітальня'],['recommendations','📚','Рекомендації'],['polls','🗳️','Голосування']];let rev=0;
-  function choose(key){const version=++rev;for(const b of tabs.children)b.setAttribute('aria-current',b.dataset.channel===key?'page':'false');content.replaceChildren();const scoped=()=>active()&&version===rev;
-   if(key==='polls')mountPolls(content,{db,active:scoped});
+  const items=[['lounge','💬','Вітальня'],['recommendations','📚','Рекомендації'],['polls','🗳️','Голосування'],['announcements','📢','Оголошення']];let rev=0;
+  function choose(key){root.dataset.channel=key;const version=++rev;for(const b of tabs.children)b.setAttribute('aria-current',b.dataset.channel===key?'page':'false');content.replaceChildren();content.classList.remove('club-thread','club-polls','club-announcements');const url=new URL(location.href);if(url.hash.startsWith('#community')){url.hash='community'+(key==='lounge'?'':'/'+key);history.replaceState(null,'',url.href);}const scoped=()=>active()&&version===rev;
+   if(key==='polls')mountPolls(content,{db,active:scoped});else if(key==='announcements')mountAnnouncements(content,{db,active:scoped});
    else mountThread(content,{db,profile,scope:{channel:key},active:scoped,heading:key==='lounge'?'Книжкова вітальня':'Книжкові рекомендації',hint:key==='lounge'?'Знайомства, читацькі плани та розмови без спойлерів.':'Радь книжки для наступних читань: назва, автор і чому варто прочитати.'});
   }
   for(const [key,emoji,label] of items){const b=button(emoji+' '+label,'club-tab');b.dataset.channel=key;b.onclick=()=>choose(key);tabs.append(b);}
-  root.append(tabs,content);choose('lounge');
+  root.append(tabs,content);choose(items.some(x=>x[0]===initial)?initial:'lounge');
  }
- window.RCCommunity=Object.freeze({mount,mountThread,mountPolls});
+ window.RCCommunity=Object.freeze({mount,mountThread,mountPolls,mountAnnouncements});
 })();
