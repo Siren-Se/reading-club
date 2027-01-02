@@ -205,7 +205,7 @@ const api={rigs,rigKey,makeMesh,deform,paint2D};
 if(typeof module==='object'&&module.exports){module.exports=api;return}
 if(!root||!root.document)return;
 const d=root.document, items=new Set(), byHost=new WeakMap();
-let enabled=true,raf=0,lastFrame=0,renderer=null,obs=null;
+let enabled=true,raf=0,lastFrame=0,renderer=null,obs=null,generation=0;
 function makeGL(){
  try{
   const canvas=d.createElement('canvas'),gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:false});
@@ -236,8 +236,8 @@ function discard(item){
   if(item.host?.style)item.host.style.removeProperty('translate');
   item.wrap.classList.remove('rig-ready');item.canvas.remove();items.delete(item);byHost.delete(item.host);
 }
-function clear(){if(raf){root.cancelAnimationFrame(raf);raf=0}for(const i of [...items])discard(i);lastFrame=0}
-function schedule(){if(!raf&&enabled&&!d.hidden&&[...items].some(i=>i.visible))raf=root.requestAnimationFrame(tick)}
+function clear(){generation++;if(raf){root.cancelAnimationFrame(raf);raf=0}for(const i of [...items])discard(i);lastFrame=0}
+function schedule(){if(!raf&&enabled&&!d.hidden&&[...items].some(i=>i.visible&&!i.external))raf=root.requestAnimationFrame(tick)}
 const outdoors=new Set(['rain-street','house','garden','beach','pier','bay','cottage','entrance','forest','village','finale']);
 function tick(now){
  raf=0;if(!enabled||d.hidden)return;
@@ -264,8 +264,9 @@ function tick(now){
 }
 function mount(host,wrap,image,id,scene){
  if(!rigs[rigKey(id)]||!host||!wrap||!image)return false;
+ const token=generation;
  const ready=()=>{
-  if(!wrap.isConnected||!image.naturalWidth)return;
+  if(token!==generation||!wrap.isConnected||!image.naturalWidth)return;
   try{
    if(renderer===null)renderer=makeGL();
    const aspect=image.naturalWidth/image.naturalHeight,scale=Math.min(1,380/Math.max(image.naturalWidth,image.naturalHeight));

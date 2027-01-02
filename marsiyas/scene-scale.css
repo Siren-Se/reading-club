@@ -109,3 +109,6 @@
 .scene[data-live-scene="kitchen"] .hotpoint.sprite[data-hot="arthur"] .hot-badge,
 .scene[data-live-scene="entrance"] .hotpoint.sprite[data-hot="arthur"] .hot-badge,
 .scene[data-live-scene="station"] .hotpoint.sprite[data-hot="zoe-wingless"] .hot-badge{left:calc(var(--visible-x) - var(--visible-w) / 2 - 4px);right:auto;transform:translate(-75%,0)}
+
+/* These backgrounds are 3:4, not 2:3. Keep the source geometry intact. */
+.scene[data-live-scene="office-lemurs"], .scene[data-live-scene="boardroom"] { aspect-ratio: 3/4 !important; }

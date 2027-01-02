@@ -51,13 +51,13 @@ function clear(){
  entries=[];
 }
 function schedule(){
- if(!enabled||!entries.length||d.hidden)return;
+ if(!enabled||!entries.some(e=>e.host.isConnected)||d.hidden)return;
  clearTimeout(timer);timer=root.setTimeout(()=>{if(!enabled||active||d.hidden){schedule();return}
   const modal=d.getElementById('overlay');const usable=entries.filter(e=>e.ready&&paths[e.scene]?.[e.id]&&e.host.isConnected&&visible(e.el));
   if(modal&&!modal.hidden||!usable.length){schedule();return;}
   start(usable[lastAuto++%usable.length],null);}, 5000+Math.random()*2800);
 }
-function visible(el){const r=el.getBoundingClientRect();return r.bottom>80&&r.top<root.innerHeight-80}
+function visible(el){const r=el.getBoundingClientRect();return r.height>0&&r.width>0&&r.bottom>80&&r.top<root.innerHeight-80}
 function mount(app,cache){
  clear();const token=epoch;
  for(const el of app.querySelectorAll('[data-live-scene]')){
@@ -104,7 +104,7 @@ function carriedPos(a,w){
 }
 function tick(now){
  raf=0;const a=active;if(!a)return;
- if(!enabled||d.hidden||!a.e.host.isConnected){resetActive();schedule();return}
+ if(!enabled||d.hidden||!a.e.host.isConnected||!visible(a.e.el)){resetActive();schedule();return}
  const e=a.e,seg=a.route[a.index];
  if(!seg){resetActive();schedule();return}
  if(!a.duration){
@@ -138,7 +138,8 @@ function tick(now){
  }
  raf=root.requestAnimationFrame(tick);
 }
-function setEnabled(on){enabled=!!on;if(!enabled){if(raf)root.cancelAnimationFrame(raf);raf=0;clearTimeout(timer);resetActive()}else schedule()}
+function stop(){if(raf)root.cancelAnimationFrame(raf);raf=0;clearTimeout(timer);resetActive();schedule()}
+function setEnabled(on){enabled=!!on;if(!enabled)stop();else schedule()}
 d.addEventListener('visibilitychange',()=>{if(d.hidden){if(raf)root.cancelAnimationFrame(raf);raf=0;clearTimeout(timer);resetActive()}else schedule()});
-root.MarsiyasActions={mount,clear,setEnabled,label,play};
+root.MarsiyasActions={mount,clear,stop,setEnabled,label,play};
 })(typeof window==='object'?window:null);

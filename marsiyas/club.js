@@ -9,16 +9,22 @@ const err=r=>{if(r.error)throw r.error;return r.data}, table=name=>db.from(name)
 function status(m){$('toast').hidden=false;$('toast').textContent=m;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4000)}
 function clearPrivate(){window.MarsiyasActions?.clear();window.MarsiyasMotion?.clear();revision++;uid=null;user=null;profile=null;prog=-1;sealed=false;conf={};assetCache.clear();app.style?.removeProperty("--leaf-art");chatData=[];loaded=false;clearInterval(refreshTimer);nav.replaceChildren();nav.hidden=true;$('brand-img').hidden=true;close();app.replaceChildren();$('world-ambient').replaceChildren()}
 function gatePage(title,msg,link='../#seasons',label='До клубу'){app.innerHTML='<div class="narrow"><section class="card"><h1>'+esc(title)+'</h1><p>'+esc(msg)+'</p><a class="btn block" href="'+esc(link)+'">'+esc(label)+'</a></section></div>';app.setAttribute('aria-busy','false');nav.hidden=true}
-function dialog(title,content){focusBack=document.activeElement;$('dialog').innerHTML='<div class="row spread"><h2 id="dialog-title">'+esc(title)+'</h2><button class="secondary" data-act="close" aria-label="Закрити">×</button></div>'+content;$('overlay').hidden=false;$('dialog').querySelector('button')?.focus()}
+function dialog(title,content){window.MarsiyasActions?.stop();focusBack=document.activeElement;$('dialog').innerHTML='<div class="row spread"><h2 id="dialog-title">'+esc(title)+'</h2><button class="secondary" data-act="close" aria-label="Закрити">×</button></div>'+content;$('overlay').hidden=false;$('dialog').querySelector('button')?.focus()}
 function close(){$('overlay').hidden=true;$('dialog').replaceChildren();if(focusBack?.isConnected){focusBack.focus();window.MarsiyasMotion?.react(focusBack.closest?.('.hotpoint.actor')||focusBack)}focusBack=null}
 function img(id,alt=''){const src=assetCache.get(id);return src?'<img style="width:min(170px,100%);max-height:220px;object-fit:contain" src="'+src+'" alt="'+esc(alt)+'">':''}
 async function checkProgress(){const r=err(await db.rpc('rc_ms2_status'));if(!Number.isInteger(r?.progress)||r.progress<0||r.progress>12)throw Error('access');prog=r.progress;sealed=r.sealed===true}
 async function loadAssets(ids,rev,strict=true){
- const wanted=[...new Set(ids)].filter(id=>!assetCache.has(id));if(!wanted.length)return;
+ const wanted=[];for(const id of new Set(ids)){if(assetCache.has(id)){const value=assetCache.get(id);assetCache.delete(id);assetCache.set(id,value)}else wanted.push(id)}if(!wanted.length)return;
  for(let i=0;i<wanted.length;i+=5){const sub=wanted.slice(i,i+5);const rows=err(await table('ms2_assets').select('slug,payload').in('slug',sub));if(!alive(rev))return;
   for(const row of rows??[])if(sub.includes(row.slug)&&/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(row.payload))assetCache.set(row.slug,row.payload);
   if(strict&&sub.some(k=>!assetCache.has(k)))throw Error('missing art');
  }
+}
+// Retain current scene art; cap retained previous scene data independently
+// of how many additional animation atlases are added to the season.
+function trimAssetCache(keep,limit=8*1024*1024){
+ let bytes=0;for(const value of assetCache.values())bytes+=value.length;
+ for(const [id,value] of assetCache){if(bytes<=limit)break;if(keep.has(id))continue;assetCache.delete(id);bytes-=value.length}
 }
 function currentHash(){const h=location.hash.slice(1);if(h==='chat/0')return 'chat';return /^[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(h)?h:(prog===0?'start':prog===12?'finale':'island')}
 function navigation(path){const group=path.split('/')[0],active=group==='reading'||group==='stage'?'reading':group==='chat'?'chat':['cottage','cottage-outside','journal','letter','treasures','music','finale','keepsake'].includes(group)?'cottage':'island';nav.innerHTML=[['island','⌂','Острів'],['reading','▤','Читання'],['cottage','✿','Будиночок'],['chat','◔','Розмови']].map(([id,icon,label])=>'<a href="#'+id+'" '+(active===id?'class="active" aria-current="page"':'')+'><span class="glyph" aria-hidden="true">'+icon+'</span>'+label+'</a>').join('');nav.hidden=false}
@@ -130,7 +136,7 @@ async function hydrate(path,rev){
 function chatScope(){const n=Number(thisPath.split('/')[1]||0);return n?{channel:'stage',season:SEASON,stage:n}:{channel:'lounge'}}
 async function chatRefresh(rev){const r=err(await db.rpc('rc_club_discussion',{p_action:'list',p_data:chatScope()}));if(!alive(rev)||!thisPath.startsWith('chat'))return;const box=app.querySelector('.messages');if(!box)return;const bottom=box.scrollHeight-box.scrollTop-box.clientHeight<70;chatData=Array.isArray(r?.messages)?r.messages.slice().reverse():[];box.replaceChildren();if(!chatData.length){const p=document.createElement('p');p.className='empty-msg';p.textContent='Тут поки тихо. Почни розмову!';box.append(p)}for(const m of chatData){const b=document.createElement('div');b.className='bubble'+(m.mine?' mine':'');b.append(document.createTextNode(m.body));const s=document.createElement('small');s.textContent=(m.mine?'Ти':m.author)+' · '+new Date(m.created_at).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'});b.append(s);box.append(b)}if(bottom)box.scrollTop=box.scrollHeight}
 async function render({scroll=true}={}){
- if(!uid||prog<0)return;const rev=++revision;clearInterval(refreshTimer);window.MarsiyasActions?.clear();close();const path=currentHash();thisPath=path;
+ if(!uid||prog<0)return;const rev=++revision;clearInterval(refreshTimer);window.MarsiyasActions?.clear();window.MarsiyasMotion?.clear();close();const path=currentHash();thisPath=path;
  app.setAttribute('aria-busy','true');
  try{
  const p=path==='island'&&mapChoice?'island@'+mapChoice:(['letter','start'].includes(path)&&sealed?path+'@sealed':path);
@@ -138,13 +144,17 @@ async function render({scroll=true}={}){
  if(!page){window.MarsiyasMotion?.clear();app.innerHTML='<div class="narrow"><section class="card"><h1>Матеріал ще закрито</h1><p>Нові місця з’являться після відповідного етапу.</p><a class="btn block" href="#reading">До читання →</a></section></div>';navigation(path);return}
  const ids=[...page.html.matchAll(/__MS2_ART_([a-z0-9-]+)__/g)].map(m=>m[1]);if(prog>=2)ids.push('cornflower');
  await loadAssets(ids,rev);if(!alive(rev))return;
- const extras=motionIds(ids,page.html);if(extras.length)await loadAssets(extras,rev,false).catch(()=>{});if(!alive(rev))return;
+ const extras=motionIds(ids,page.html),keep=new Set([...ids,...extras]);
  app.innerHTML=page.html.replace(/src="__MS2_ART_([a-z0-9-]+)__"/g,(_,id)=>'data-art-id="'+id+'" src="'+(assetCache.get(id)||'')+'"').replace(/__MS2_ART_([a-z0-9-]+)__/g,(_,id)=>assetCache.get(id)||'').replaceAll('__MS2_LETTER__','');
  if(prog>=2){$('brand-img').src=assetCache.get('cornflower');$('brand-img').hidden=false}
- navigation(path);simplifyScene();enhanceMotion();window.MarsiyasActions?.mount(app,assetCache);ambient();syncMotion();document.title=(app.querySelector('h1')?.textContent||'Марсіяс')+' · Reading Club';
+ navigation(path);simplifyScene();ambient();syncMotion();const heading=app.querySelector('h1');document.title=(heading?.textContent||'Марсіяс')+' · Reading Club';
+ trimAssetCache(keep);
+ // Optional assets must not delay normal navigation, content or hydration.
+ // A stale request must never mount animation on a newer scene.
+ void (async()=>{if(extras.length)await loadAssets(extras,rev,false).catch(()=>{});if(!alive(rev)||app.querySelector('h1')!==heading)return;trimAssetCache(keep);enhanceMotion();window.MarsiyasActions?.mount(app,assetCache);syncMotion()})().catch(()=>{if(alive(rev)&&app.querySelector('h1')===heading){window.MarsiyasActions?.clear();window.MarsiyasMotion?.clear()}});
  await hydrate(path,rev);if(!alive(rev))return;
  if(scroll){window.scrollTo({top:0,behavior:'instant'});app.focus({preventScroll:true})}
- }catch(e){if(alive(rev)){window.MarsiyasMotion?.clear();app.innerHTML='<section class="card narrow"><h1>Не вдалося відкрити сторінку</h1><p>Перевір з’єднання та повтори спробу.</p><button class="btn block" data-act="retry">Повторити</button><a class="secondary block" href="../#seasons">До клубу</a></section>';console.warn('MS2 page unavailable',e?.code||'')}}finally{if(alive(rev))app.setAttribute('aria-busy','false')}
+ }catch(e){if(alive(rev)){window.MarsiyasActions?.clear();window.MarsiyasMotion?.clear();app.innerHTML='<section class="card narrow"><h1>Не вдалося відкрити сторінку</h1><p>Перевір з’єднання та повтори спробу.</p><button class="btn block" data-act="retry">Повторити</button><a class="secondary block" href="../#seasons">До клубу</a></section>';console.warn('MS2 page unavailable',e?.code||'')}}finally{if(alive(rev))app.setAttribute('aria-busy','false')}
 }
 async function bootstrap(){
  try{
@@ -160,7 +170,7 @@ async function bootstrap(){
 }
 function pulse(el,cls,ms=2400){if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),ms)}
 function feedback(id,t){const x=app.querySelector('[data-live-feedback="'+CSS.escape(id)+'"]');if(x)x.textContent=t;const y=app.querySelector('[data-live-scene="'+CSS.escape(id)+'"] .city-note');if(y){y.hidden=false;y.textContent=t}}
-function sceneActionButton(id,hot){const label=typeof window!=='undefined'&&window.MarsiyasActions?.label(id,hot);return label?'<button class="btn block" data-act="scene-action" data-live="'+esc(id)+'" data-hot="'+esc(hot)+'">'+esc(label)+' →</button>':''}
+function sceneActionButton(id,hot){const label=typeof window!=='undefined'&&window.MarsiyasActions?.label(id,hot);return label?'<button class="btn block" data-act="scene-action" data-live="'+esc(id)+'" data-hot="'+esc(hot)+'">'+esc(motion?label:'Увімкнути анімації: '+label.toLowerCase())+' →</button>':''}
 function liveHot(el){const id=el.dataset.live,h=conf.scene?.[id]?.hot.find(x=>x.id===el.dataset.hot);if(!h)return;const scene=app.querySelector('[data-live-scene="'+CSS.escape(id)+'"]');if(h.kind==='link')location.hash=h.to;else if(h.kind==='scroll')$(h.to)?.scrollIntoView({behavior:motion?'smooth':'auto'});else if(isDetailPulse(id,h)){pulse(scene,'pulsing-'+h.channel);pulse(scene?.querySelector('[data-hot="'+CSS.escape(h.id)+'"]'),'burst');dialog(h.label,'<p>'+esc(h.text||'')+'</p>')}else if(h.kind==='actor'){window.MarsiyasMotion?.react(el);pulse(scene?.querySelector('[data-hot="'+CSS.escape(h.id)+'"]'),'reacting',800);const msg=h.actor?.text||h.label;feedback(id,msg);dialog(h.actor?.name||h.label,actorPortrait(h.art,h.label)+'<p>'+esc(msg)+'</p>'+sceneActionButton(id,h.id)+(h.profileLink?'<a class="btn block" href="#character/'+esc(h.profile)+'" data-act="close">До профілю →</a>':''))}else if(h.kind==='inspect'){feedback(id,'Відкрито: '+h.label);dialog(h.label,img(h.art,h.label)+'<p>'+esc(h.text||'')+'</p>'+sceneActionButton(id,h.id)+(h.to?'<a class="btn block" href="#'+esc(h.to)+'" data-act="close">'+esc(h.action||'Відкрити матеріал →')+'</a>':''))}}
 async function runAction(el){const a=el.dataset.act,n=Number(el.dataset.n);if(a==='close'){close();return}if(a==='retry'){await render();return}
  if(a==='join'&&!loaded&&uid){const r=await table('memberships').insert({user_id:uid,season_id:SEASON});if(r.error&&r.error.code!=='23505')throw r.error;await checkProgress();loaded=true;location.hash='start';await render();return}
@@ -168,7 +178,7 @@ async function runAction(el){const a=el.dataset.act,n=Number(el.dataset.n);if(a=
  if(a==='complete'&&n===prog+1){dialog('Позначити прочитаним?','<p>Після цього відкриються відповідні матеріали та нові місця.</p><button class="btn block" data-act="confirmComplete" data-n="'+n+'">Так, прочитано</button>');return}
  if(a==='confirmComplete'&&n===prog+1){const r=await table('stage_progress').insert({user_id:uid,season_id:SEASON,stage_no:n});if(r.error&&r.error.code!=='23505')throw r.error;await checkProgress();await render();status('✿ Етап прочитано. Нова волошка у твоєму саду!');return}
  if(a==='motion'){motion=!motion;syncMotion();return}
- if(a==='scene-action'){const id=el.dataset.live,hot=el.dataset.hot;close();if(!motion){motion=true;syncMotion()}window.MarsiyasActions?.play(id,hot);return}
+ if(a==='scene-action'){const id=el.dataset.live,hot=el.dataset.hot;close();if(!motion){motion=true;syncMotion()}if(!window.MarsiyasActions?.play(id,hot))status('Ця дія ще завантажується. Спробуй трохи пізніше.');return}
  if(a==='live-hot'){liveHot(el);return}
  if(a==='pin'){mapChoice=el.dataset.id;await render({scroll:false});return}
  if(a==='mapview'){mapChoice=mapChoice==='list'?'':'list';await render({scroll:false});return}
@@ -190,6 +200,6 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!f.dataset.form
 document.addEventListener('change',e=>{if(e.target.dataset.change==='chatroom')location.hash='chat/'+e.target.value});
 window.addEventListener('hashchange',()=>{mapChoice='';if(loaded)void render()});
 $('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Tab'&&!$('overlay').hidden){const a=[...$('dialog').querySelectorAll('button,a[href],input,textarea,select')];if(a.length&&((e.shiftKey&&document.activeElement===a[0])||(!e.shiftKey&&document.activeElement===a.at(-1)))){e.preventDefault();(e.shiftKey?a.at(-1):a[0]).focus()}}});
-window.addEventListener('pagehide',()=>{clearInterval(refreshTimer)});window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+window.addEventListener('pagehide',()=>{revision++;clearInterval(refreshTimer);window.MarsiyasActions?.clear();window.MarsiyasMotion?.clear()});window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 bootstrap();
 })();
