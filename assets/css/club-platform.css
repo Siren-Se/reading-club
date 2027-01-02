@@ -127,3 +127,57 @@
 .cp-motion-off .cp-cover-link .cp-book-cover{transform:none!important}
 @media(prefers-reduced-motion:reduce){.cp-cover-atmo i,.cp-edition-mark{animation:none!important}.cp-cover-link .cp-book-cover,.cp-greeting::before,.cp-welcome-lamp{transition:none!important}.cp-cover-link .cp-book-cover{transform:none!important}}
 @media(max-width:390px){#cp-home .cp-greeting h1{font-size:clamp(25px,7vw,32px)}.cp-greeting{gap:8px}.cp-filter{padding:8px 11px}}
+
+/* The shared club lounge is an illustrated, interactive entrance, not a season.
+   Art has a fixed native 3:4 ratio so hotspots stay on the same objects at every width. */
+#cp-home .cp-lounge{min-width:0;display:grid;gap:12px}
+.cp-lounge-heading{padding:2px 3px 0}
+.cp-lounge-heading h1{font:600 clamp(29px,6.3vw,46px)/1.12 Georgia,serif;color:#193c30;margin:0;overflow-wrap:break-word}
+.cp-room{position:relative;isolation:isolate;aspect-ratio:3/4;width:100%;min-width:0;overflow:hidden;border-radius:20px;border:1px solid #ad9057;background:#263c30;box-shadow:0 6px 0 #cbb18a75,0 12px 30px #26372b21}
+.cp-room-guest{max-width:450px;align-self:center;justify-self:center}
+.cp-room-art{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:fill;transition:filter .7s ease}
+.cp-room[data-lit=false] .cp-room-art{filter:brightness(.69) saturate(.84)}
+.cp-room-effects{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.cp-room-effects>span{display:block;position:absolute;pointer-events:none}
+.cp-room-sun{inset:0;background:radial-gradient(ellipse at 87% 34%,#ffe5a428 0%,transparent 52%);mix-blend-mode:screen;animation:cp-room-lightray 9s ease-in-out infinite}
+.cp-room-glow{inset:0;background:radial-gradient(ellipse at 64% 27%,#ffbc4a50 0%,transparent 17%),radial-gradient(ellipse at 20% 59%,#ffcf6640 0%,transparent 17%);mix-blend-mode:screen;transition:opacity .6s;animation:cp-room-lampglow 7s ease-in-out infinite}
+.cp-room[data-lit=false] .cp-room-glow{opacity:0;animation:none}
+.cp-room-fire{width:22%;height:18%;left:33%;top:43%;background:radial-gradient(ellipse at 50% 55%,#ff9c3d80 0%,#ffd37b19 40%,transparent 70%);mix-blend-mode:screen;animation:cp-room-flicker 2.3s ease-in-out infinite}
+.cp-room-dust{inset:0}
+.cp-room-dust i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff4c0;box-shadow:0 0 5px #ffe9a5;opacity:.4;animation:cp-room-drift 11s ease-in-out infinite}
+.cp-room-dust i:nth-child(1){left:50%;top:22%;animation-delay:-2s}
+.cp-room-dust i:nth-child(2){left:79%;top:31%;animation-delay:-6s;width:2px;height:2px}
+.cp-room-dust i:nth-child(3){left:58%;top:48%;animation-delay:-4s}
+.cp-room-dust i:nth-child(4){left:38%;top:64%;animation-delay:-8s;width:2px;height:2px}
+.cp-room-dust i:nth-child(5){left:85%;top:57%;animation-delay:-10s}
+.cp-room-dust i:nth-child(6){left:68%;top:73%;animation-delay:-1s;width:2px;height:2px}
+.cp-room-steam{left:27%;top:61.5%;width:7%;height:9%}
+.cp-room-steam i{position:absolute;bottom:0;left:33%;height:68%;width:25%;border-left:1.5px solid #fff9e69e;border-radius:50%;filter:blur(.7px);opacity:0;animation:cp-room-steamrise 5s ease-out infinite}
+.cp-room-steam i:nth-child(2){left:55%;animation-delay:-1.7s}
+.cp-room-steam i:nth-child(3){left:18%;animation-delay:-3.4s}
+@keyframes cp-room-lightray{0%,100%{opacity:.5}50%{opacity:.92}}
+@keyframes cp-room-lampglow{0%,100%{opacity:.58}50%{opacity:.95}}
+@keyframes cp-room-flicker{0%,100%{opacity:.65;transform:scale(.96)}25%{opacity:.9;transform:scale(1.025)}54%{opacity:.5;transform:scale(.98)}70%{opacity:.81;transform:scale(1.02)}}
+@keyframes cp-room-drift{0%,100%{transform:translate(0,0);opacity:.15}35%{opacity:.6}70%{transform:translate(12px,-16px);opacity:.35}}
+@keyframes cp-room-steamrise{0%{opacity:0;transform:translate(0,0) scale(.6)}30%{opacity:.48}100%{opacity:0;transform:translate(-5px,-24px) scale(1.25)}}
+/* Clear, named, 44px touch targets; all linked items are native anchors. */
+.cp-room .cp-room-hotspot{position:absolute;left:var(--spot-x);top:var(--spot-y);transform:translate(-50%,-50%);z-index:2;display:flex;flex-direction:row;align-items:center;gap:6px;justify-content:center;width:max-content;max-width:95%;min-height:44px;padding:6px 11px 6px 7px;border-radius:28px;border:1px solid #ddc58b;background:#19382fed;color:#fff7e1;font:650 clamp(12px,2.9vw,14px)/1.2 system-ui,sans-serif;text-decoration:none;box-shadow:0 3px 12px #10211866;white-space:nowrap;cursor:pointer;transition:background .2s,box-shadow .2s}
+.cp-room-pin{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border-radius:50%;background:#ebd7a8;color:#20453a;font-size:14px}
+.cp-room-shelf{--spot-x:23%;--spot-y:36%}
+.cp-room-board{--spot-x:63%;--spot-y:39%}
+.cp-room-desk{--spot-x:26%;--spot-y:79%}
+.cp-room-chair{--spot-x:81%;--spot-y:63%}
+.cp-room-lamp{--spot-x:65%;--spot-y:26%}
+.cp-room .cp-room-lamp{background:#163328cf}
+.cp-room .cp-room-lamp[aria-pressed=true] .cp-room-pin{background:#ffe4a0;box-shadow:0 0 13px #f7d88d90}
+.cp-room .cp-room-lamp[aria-pressed=false] .cp-room-pin{background:#c8cbb9}
+.cp-room-count{display:grid;place-items:center;position:absolute;right:-5px;top:-7px;background:#9b4540;border:1px solid #f6e3bb;min-width:19px;height:19px;padding:0 4px;border-radius:20px;color:#fff9ea;font-size:10px}
+.cp-room .cp-room-hotspot:focus-visible{outline:3px solid #fff5c4;outline-offset:3px;z-index:3}
+.cp-room .cp-room-hotspot:active{background:#365d49;box-shadow:0 0 14px #ffe8a8a0}
+@media(hover:hover) and (pointer:fine){.cp-room .cp-room-hotspot:hover{background:#365d49;box-shadow:0 0 16px #ffe8a875}}
+body.home-visible #club-charms{display:none}
+body.motion-paused .cp-room-effects *,body.cp-motion-off .cp-room-effects *{animation:none!important}
+body.cp-motion-off .cp-room-art,body.cp-motion-off .cp-room-hotspot,body.cp-motion-off .cp-room-glow{transition:none!important}
+@media(prefers-reduced-motion:reduce){.cp-room-effects *{animation:none!important}.cp-room-art,.cp-room-hotspot,.cp-room-glow{transition:none!important}}
+@media(min-width:820px){#cp-home{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);align-items:start;align-content:start}#cp-home>.cp-lounge{grid-column:1;grid-row:1/span 4}#cp-home>:not(.cp-lounge){grid-column:2}.cp-room .cp-room-hotspot{font-size:14px}}
+@media(max-width:390px){#cp-home .cp-lounge{gap:10px}.cp-room{border-radius:17px}.cp-room .cp-room-hotspot{padding:5px 8px 5px 6px;gap:4px;font-size:11.5px}.cp-room-pin{width:23px;height:23px;flex-basis:23px}}

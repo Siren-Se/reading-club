@@ -70,13 +70,32 @@
   for(const [key,b] of controls){b.onclick=()=>{libraryFilter=key;apply();};nav.append(b);}
   apply();return {nav,empty};
  }
- function greetingCard(name){
-  const greeting=el('section',undefined,'cp-greeting');greeting.dataset.lit=String(lanternLit);
-  const lamp=button('🕯️','cp-welcome-lamp');lamp.setAttribute('aria-label','Світло читацької вітальні');
-  const sync=()=>{greeting.dataset.lit=String(lanternLit);lamp.setAttribute('aria-pressed',String(lanternLit));lamp.title=lanternLit?'Приглушити світло':'Запалити світло';};
-  lamp.onclick=()=>{lanternLit=!lanternLit;sync();};sync();
-  greeting.append(el('h1','Вітаємо, '+name+'!'),lamp);
-  return greeting;
+ // The entrance is one coherent illustrated room; links retain ordinary
+ // hash navigation, and the decorative lighting never intercepts touches.
+ function greetingCard(name,reading,unread){
+  const lounge=el('section',undefined,'cp-lounge'),heading=el('div',undefined,'cp-lounge-heading');
+  heading.append(el('h1','Вітаємо, '+name+'!'));
+  const scene=el('div',undefined,'cp-room');scene.dataset.lit=String(lanternLit);
+  const bg=el('img',undefined,'cp-room-art');bg.src='./assets/art/club-lounge.webp';bg.alt='Затишна бібліотека із книжковою шафою, каміном, кріслом та письмовим столом';bg.width=960;bg.height=1280;bg.decoding='async';
+  const effects=el('div',undefined,'cp-room-effects');effects.setAttribute('aria-hidden','true');
+  effects.append(el('span',undefined,'cp-room-sun'),el('span',undefined,'cp-room-glow'),el('span',undefined,'cp-room-fire'));
+  const dust=el('span',undefined,'cp-room-dust');for(let i=0;i<6;i++)dust.append(el('i'));effects.append(dust);
+  const steam=el('span',undefined,'cp-room-steam');for(let i=0;i<3;i++)steam.append(el('i'));effects.append(steam);
+  scene.append(bg,effects);
+  function spot(label,target,kind,icon,count=0){
+   const link=a('',target,'cp-room-hotspot cp-room-'+kind),pin=el('span',icon,'cp-room-pin');
+   pin.setAttribute('aria-hidden','true');link.append(pin,el('span',label,'cp-room-label'));
+   if(count){const badge=el('span',count>99?'99+':String(count),'cp-room-count');badge.setAttribute('aria-label',count+' нових сповіщень');link.append(badge);}
+   return link;
+  }
+  scene.append(spot('Сезони','#seasons','shelf','✦'),spot('Спільнота','#community','board','✦',unread),spot('Моя полиця','#profile','desk','✦'));
+  if(reading)scene.append(spot('Читати',href(reading,reading.next_stage!=null?Number(reading.next_stage):null),'chair','→'));
+  const lamp=button('','cp-welcome-lamp');lamp.classList.add('cp-room-hotspot','cp-room-lamp');
+  const lampPin=el('span','☀','cp-room-pin'),lampLabel=el('span','Світло','cp-room-label');lampPin.setAttribute('aria-hidden','true');lamp.append(lampPin,lampLabel);
+  lamp.setAttribute('aria-label','Світло читацької вітальні');
+  const sync=()=>{scene.dataset.lit=String(lanternLit);lamp.setAttribute('aria-pressed',String(lanternLit));lamp.title=lanternLit?'Приглушити світло':'Запалити світло';};
+  lamp.onclick=()=>{lanternLit=!lanternLit;sync();};sync();scene.append(lamp);
+  lounge.append(heading,scene);return lounge;
  }
  function render(){
   if(!state||!state.active())return;const data=state.data;if(!data)return;const rows=Array.isArray(data.seasons)?data.seasons:[],published=rows.filter(s=>s.published===true),previews=rows.filter(s=>s.published===false),current=published.find(s=>s.id!=='christmas-flight'),preview=previews.find(s=>s.id==='marsiyas'),inProgress=published.filter(s=>s.joined&&!isDone(s)).sort((a,b)=>Number(b.id===current?.id)-Number(a.id===current?.id));
@@ -101,14 +120,14 @@
   if(publicTitle&&publicStatus&&publicDesc){const s=current||announced;publicTitle.textContent=s.book_title;publicStatus.textContent=current?'Поточний сезон':'Сезон 002 · готується';publicDesc.textContent=s.author+' · '+s.title; }
   if(!state.user||!state.profile)return;
   document.body.classList.add('cp-signed');
-  const home=$('cp-home');if(home){home.replaceChildren();home.append(greetingCard(state.profile.display_name));
+  const total=num(data.unread?.lounge)+num(data.unread?.recommendations)+num(data.unread?.announcements)+(data.poll&&!data.poll.voted?1:0);
+  const home=$('cp-home');if(home){home.replaceChildren();home.append(greetingCard(state.profile.display_name,inProgress[0]||null,total));
    if(preview&&!current)home.append(feature('Новий сезон · приватний перегляд',preview,true));
    else if(current)home.append(feature(current.joined&&!isDone(current)?'Продовжити читання':'Поточний сезон',current));
    else home.append(upcoming('home'));
    const resume=inProgress.find(s=>s.id!==current?.id);if(resume)home.append(feature('Продовжити читання',resume));
-   const links=el('div',undefined,'cp-home-links');links.append(a('Усі сезони →','#seasons','cp-wide-link'),a('Моя полиця →','#profile','cp-wide-link'));home.append(links,notices(data));home.hidden=false;
+   home.append(notices(data));home.hidden=false;
   }
-  const total=num(data.unread?.lounge)+num(data.unread?.recommendations)+num(data.unread?.announcements)+(data.poll&&!data.poll.voted?1:0);
   document.querySelectorAll('[data-nav="community"]').forEach(n=>{n.querySelector('.cp-nav-badge')?.remove();if(total)n.append(el('span',total>99?'99+':String(total),'cp-nav-badge'));});
   renderProfile(rows);
  }
