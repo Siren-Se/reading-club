@@ -5,7 +5,7 @@
 const paths={
  'rain-street':{linus:[52,89]},
  'office':{linus:[52,83]},
- 'station':{linus:[43,79],calliope:[64,88]},
+ 'station':{linus:[43,72.5],calliope:[64,83]},
  'house':{linus:[42,90],arthur:[55,82],calliope:[60,95]},
  'rain-home-inside':{calliope:[79,76]},
  'cottage-interior':{calliope:[73,87]},
@@ -18,6 +18,11 @@ const sheets={'char-linus':'walk-linus','char-arthur':'walk-arthur','char-callio
 const mix=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const distance=(a,b)=>Math.hypot(a[0]-b[0],1.35*(a[1]-b[1]));
 const depth=(start,end)=>clamp(1+(end-start)*.018,.85,1.12);
+// The station plate's painted horizon is at 41.9% of the scene height.
+// Scale in proportion to distance from this horizon, rather than treating
+// all different scene depths as having the same linear calibration.
+const stationDepth=(start,end)=>clamp((end-41.9)/Math.max(1,start-41.9),.78,1.25);
+const sceneDepth=(scene,start,end)=>scene==='station'?stationDepth(start,end):depth(start,end);
 const frameAt=(distance,width)=>Math.floor((distance/Math.max(4,width*.48))*8)%8;
 const walk=(p)=>({type:'walk',p}), wait=(ms)=>({type:'wait',ms});
 // A quiet walk down the pavement, with the previously painted front,
@@ -43,16 +48,21 @@ function plan(scene,id,origin,prop,poses=true){
   walk(origin),cityTurn([[2,-1],[1,-1],[0,1]],500)
  ];
  if(scene==='station'&&id==='suitcase'&&prop)return [
-  walk([38,87]),{type:'lift',ms:550},wait(400),walk([29,88]),wait(470),walk([38,87]),{type:'lower',ms:550},wait(250),walk(origin)
+  walk([40.2,79]),{type:'lift',ms:550},wait(400),walk([31,81]),wait(470),walk([40.2,79]),{type:'lower',ms:550},wait(250),walk(origin)
  ];
  const dest=paths[scene]?.[id];return dest?[walk(dest),wait(650),walk(origin)]:[];
 }
-if(typeof module==='object'&&module.exports)module.exports={paths,sheets,plan,depth,frameAt,distance};
+if(typeof module==='object'&&module.exports)module.exports={paths,sheets,plan,depth,stationDepth,sceneDepth,frameAt,distance};
 if(!root||!root.document)return;
 const d=root.document;
 let entries=[],active=null,raf=0,timer=0,enabled=false,epoch=0,lastAuto=0,cityWalked=false;
 const css=(el,n)=>parseFloat(root.getComputedStyle(el).getPropertyValue(n));
 const origin=el=>[css(el,'--hx'),css(el,'--hy')];
+function propGroundY(scene,prop){
+ const anchor=css(prop,'--anchor-y'),gap=css(prop,'--ground-gap');
+ const h=prop.getBoundingClientRect().height/Math.max(1,scene.getBoundingClientRect().height)*100;
+ return origin(prop)[1]+h*(1+(Number.isFinite(anchor)?anchor/100:-.5)-(Number.isFinite(gap)?gap/100:0));
+}
 const point=(scene,id)=>scene.querySelector('[data-hot="'+id+'"].hotpoint');
 function position(el,p,w){
  el.style.setProperty('left',p[0]+'%','important');
@@ -113,7 +123,7 @@ function start(e,prop){
  clearTimeout(timer);if(quietScene(e.scene))cityWalked=true;
  root.MarsiyasMotion?.hold(e.host,true);
  e.host.classList.add('action-active');
- active={e,route,index:0,from:e.base.slice(),p:e.base.slice(),traveled:0,dir:1,prop,propBase:prop?origin(prop):null,propW:prop?css(prop,'--hs'):0,carry:0,start:performance.now(),duration:0};
+ active={e,route,index:0,from:e.base.slice(),p:e.base.slice(),traveled:0,dir:1,prop,propBase:prop?origin(prop):null,propW:prop?css(prop,'--hs'):0,propFoot:prop?propGroundY(e.el,prop):null,carry:0,start:performance.now(),duration:0};
  raf=root.requestAnimationFrame(tick);return true
 }
 function play(scene,id){
@@ -163,14 +173,14 @@ function tick(now){
   }else e.host.classList.remove('action-posing','action-hopping','action-sleeping');
   if(seg.type==='lift')a.carry=t;else if(seg.type==='lower')a.carry=1-t;
  }
- const w=e.w*depth(e.base[1],a.p[1]);
+ const w=e.w*sceneDepth(e.scene,e.base[1],a.p[1]);
  const lift=seg.type==='hop'?Math.sin(Math.PI*t)*2.8:0;
  if(e.scene==='rain-home-inside')e.host.classList.toggle('action-resting',a.p[0]>83&&a.p[1]<73.8);
  position(e.host,[a.p[0],a.p[1]-lift],w);
  if(a.prop){
   const hand=carriedPos(a,w);
   a.prop.classList.toggle('action-carried',a.carry>0);
-  position(a.prop,[mix(a.propBase[0],hand[0],a.carry),mix(a.propBase[1],hand[1],a.carry)], a.propW*mix(1,depth(e.base[1],a.p[1]),a.carry));
+  position(a.prop,[mix(a.propBase[0],hand[0],a.carry),mix(a.propBase[1],hand[1],a.carry)], a.propW*mix(1,sceneDepth(e.scene,e.scene==='station'?a.propFoot:e.base[1],a.p[1]),a.carry));
  }
  if(t===1){
   if(seg.type==='walk')a.traveled+=distance(a.from,a.p);
