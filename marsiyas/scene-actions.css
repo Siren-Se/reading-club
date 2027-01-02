@@ -1,0 +1,9 @@
+/* Sprite animation keeps the original transparent composition and foot anchor. */
+.natural-actor>.action-walk-art{position:absolute;inset:0;display:block;background-repeat:no-repeat;background-size:800% 100%;background-position:0 50%;pointer-events:none;opacity:0}
+.hotpoint.actor.action-walking .action-walk-art{opacity:1}
+.hotpoint.actor.action-walking :is(.rig-canvas,.natural-original,.pose-sheet){opacity:0!important}
+.hotpoint.actor.action-active{z-index:5;animation:none!important;translate:none!important}
+.hotpoint.sprite.action-carried{z-index:6;animation:none!important}
+.hotpoint.sprite.action-carried .hot-badge{opacity:0}
+html.no-motion .action-walk-art{opacity:0!important}
+html.no-motion .hotpoint.actor.action-walking .natural-original{opacity:1!important}

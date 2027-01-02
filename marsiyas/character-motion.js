@@ -246,7 +246,7 @@ function tick(now){
   lastFrame=now;
   for(const i of [...items]){
    if(!i.wrap.isConnected){discard(i);continue}
-   if(!i.visible)continue;
+   if(!i.visible||i.external)continue;
    try{
     const sec=(now-i.start)/1000;
     const r=i.reactAt===null?0:clamp((now-i.reactAt)/1450);
@@ -271,7 +271,7 @@ function mount(host,wrap,image,id,scene){
    const aspect=image.naturalWidth/image.naturalHeight,scale=Math.min(1,380/Math.max(image.naturalWidth,image.naturalHeight));
    const canvas=d.createElement('canvas');canvas.width=Math.max(24,Math.round(image.naturalWidth*scale));canvas.height=Math.max(24,Math.round(image.naturalHeight*scale));
    canvas.className='rig-canvas';canvas.setAttribute('aria-hidden','true');const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return;
-   const item={id,host,wrap,image,canvas,ctx,aspect,mesh:makeMesh(id,aspect,renderer?24:11,renderer?30:15),start:performance.now(),reactAt:null,visible:true,outdoor:outdoors.has(scene)&&(rigs[rigKey(id)].mood!=='airy'||rigs[rigKey(id)].steps),texture:null};
+   const item={id,host,wrap,image,canvas,ctx,aspect,mesh:makeMesh(id,aspect,renderer?24:11,renderer?30:15),start:performance.now(),reactAt:null,visible:true,outdoor:false,external:false,texture:null};
    if(renderer)try{item.texture=renderer.texture(image)}catch{renderer=null;item.mesh=makeMesh(id,aspect,11,15)}
    wrap.append(canvas);items.add(item);byHost.set(host,item);if(obs)obs.observe(wrap);schedule()
   }catch{/* The untouched original stays visible. */}
@@ -284,8 +284,9 @@ function setEnabled(on){
  if(!enabled){if(raf){root.cancelAnimationFrame(raf);raf=0}for(const i of items){i.wrap.classList.remove('rig-ready');i.host.style.removeProperty('translate')}}
  else schedule()
 }
+function hold(host,on){const i=byHost.get(host);if(i){i.external=!!on;i.host.style.removeProperty('translate');if(!on)schedule()}}
 function react(host){const i=byHost.get(host);if(i&&enabled){i.reactAt=performance.now();schedule()}}
 if('IntersectionObserver' in root)obs=new IntersectionObserver(entries=>{for(const e of entries)for(const i of items)if(i.wrap===e.target)i.visible=e.isIntersecting;schedule()},{rootMargin:'60px'});
 d.addEventListener('visibilitychange',()=>{if(d.hidden&&raf){root.cancelAnimationFrame(raf);raf=0}else schedule()});
-root.MarsiyasMotion={mount,clear,setEnabled,react,has:id=>!!rigs[rigKey(id)]};
+root.MarsiyasMotion={mount,clear,setEnabled,react,hold,has:id=>!!rigs[rigKey(id)]};
 })(typeof window==='object'?window:null);
