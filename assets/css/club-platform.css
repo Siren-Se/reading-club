@@ -84,3 +84,46 @@
 .cp-journal-book{margin-top:15px;padding:13px;border:1px solid #dacdb4;border-radius:11px;background:#fffaf0;min-width:0}
 .cp-journal-book h3{margin:0 0 10px;font:600 20px/1.2 Georgia,serif;color:#193c30;overflow-wrap:break-word}
 .cp-journal-book .cp-journal-entry:last-child{padding-bottom:0;margin-bottom:0}
+
+/* Ambient, touch-friendly interactions on the club entrance and catalogue. */
+.cp-greeting{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;justify-content:space-between;isolation:isolate}
+.cp-greeting::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 100% 30%,#e4bf6b69,transparent 65%);opacity:0;transition:opacity .5s ease;z-index:-1;pointer-events:none}
+.cp-greeting[data-lit=true]::before{opacity:1}
+.cp-greeting h1{min-width:0;overflow-wrap:break-word}
+.cp-welcome-lamp{display:grid;place-items:center;flex:0 0 46px;width:46px;min-height:46px;border-radius:50%;border:1px solid #e2c68f80;background:#17382d99;color:#f6dfb1;font-size:24px;cursor:pointer;padding:0;transition:box-shadow .3s,background .3s}
+.cp-greeting[data-lit=true] .cp-welcome-lamp{background:#f2d68f24;box-shadow:0 0 22px #ecc56e69}
+.cp-cover-link{display:block;min-width:0;align-self:start;border:0;padding:0;background:none;text-decoration:none;color:inherit;cursor:pointer;text-align:center;border-radius:6px;perspective:450px}
+.cp-cover-link .cp-book-cover{width:100%;transform-origin:left center;transition:transform .23s ease,box-shadow .23s ease}
+.cp-cover-link:active .cp-book-cover{transform:scale(.97) rotateY(-7deg)}
+@media(hover:hover) and (pointer:fine){.cp-cover-link:hover .cp-book-cover{transform:rotateY(-9deg) translateY(-2px);box-shadow:inset 4px 0 0 #112e4373,5px 6px 0 #b6c3b5}}
+.cp-cover-link:focus-visible,.cp-welcome-lamp:focus-visible,.cp-filter:focus-visible,.cp-season-peek summary:focus-visible{outline:2px solid #94703d;outline-offset:3px}
+.cp-live-cover{isolation:isolate}
+.cp-live-cover>span:not(.cp-cover-atmo),.cp-live-cover>strong,.cp-live-cover>small{position:relative;z-index:1}
+.cp-cover-atmo{position:absolute!important;inset:0;display:block;pointer-events:none;z-index:0;overflow:hidden}
+.cp-cover-atmo i{position:absolute;display:block;pointer-events:none}
+.cp-live-cover[data-theme=winter] .cp-cover-atmo i{width:4px;height:4px;border-radius:50%;background:#fff7d7;opacity:.65;top:-8px;animation:cp-cover-snow 7s linear infinite}
+.cp-live-cover[data-theme=winter] .cp-cover-atmo i:nth-child(1){left:18%;animation-delay:-2s}
+.cp-live-cover[data-theme=winter] .cp-cover-atmo i:nth-child(2){left:54%;animation-delay:-5s;width:3px;height:3px}
+.cp-live-cover[data-theme=winter] .cp-cover-atmo i:nth-child(3){left:79%;animation-delay:-3.5s;width:5px;height:5px}
+.cp-live-cover[data-theme=winter] .cp-cover-atmo i:nth-child(4){left:38%;animation-delay:-6s;width:2px;height:2px}
+.cp-live-cover[data-theme=marsiyas] .cp-cover-atmo i{width:140%;height:33%;left:-20%;border:1px solid #c4e9df44;border-radius:50%;bottom:-9%;animation:cp-cover-wave 6s ease-in-out infinite}
+.cp-live-cover[data-theme=marsiyas] .cp-cover-atmo i:nth-child(2){bottom:-4%;animation-delay:-2s;opacity:.65}
+.cp-live-cover[data-theme=marsiyas] .cp-cover-atmo i:nth-child(3){bottom:1%;animation-delay:-4s;opacity:.45}
+.cp-live-cover[data-theme=marsiyas] .cp-cover-atmo i:nth-child(4){display:none}
+.cp-live-cover[data-theme=marsiyas] .cp-edition-mark{animation:cp-cover-flower 5s ease-in-out infinite;transform-origin:50% 85%}
+@keyframes cp-cover-snow{to{top:calc(100% + 8px);transform:translateX(10px)}}
+@keyframes cp-cover-wave{0%,100%{transform:translateX(-7%) rotate(-4deg)}50%{transform:translateX(7%) rotate(4deg)}}
+@keyframes cp-cover-flower{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+.cp-season-peek{margin-top:13px;border-top:1px solid #c8d4cb;padding-top:11px}
+.cp-season-peek summary{cursor:pointer;color:#244e53;font-weight:700;font-size:14px;line-height:1.5;min-height:34px}
+.cp-peek-content{padding:0 0 2px;color:#2a4544}
+.cp-peek-content p{margin:6px 0}
+.cp-library-filters{display:flex;gap:7px;overflow-x:auto;scrollbar-width:thin;padding:1px 1px 5px}
+.cp-filter{flex:none;min-height:44px;padding:8px 13px;border:1px solid #cdbd9d;border-radius:22px;background:#fffaf0;color:#193c30;font:600 13px/1.2 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.cp-filter[aria-pressed=true]{background:#193c30;color:#fff7e5;border-color:#193c30}
+.cp-filter-empty{border:1px dashed #cbbd9f;background:#fff9ed;border-radius:12px;text-align:center;padding:17px;margin:0}
+.cp-motion-off .cp-cover-atmo i,.cp-motion-off .cp-edition-mark{animation:none!important}
+.cp-motion-off .cp-cover-link .cp-book-cover,.cp-motion-off .cp-greeting::before,.cp-motion-off .cp-welcome-lamp{transition:none!important}
+.cp-motion-off .cp-cover-link .cp-book-cover{transform:none!important}
+@media(prefers-reduced-motion:reduce){.cp-cover-atmo i,.cp-edition-mark{animation:none!important}.cp-cover-link .cp-book-cover,.cp-greeting::before,.cp-welcome-lamp{transition:none!important}.cp-cover-link .cp-book-cover{transform:none!important}}
+@media(max-width:390px){#cp-home .cp-greeting h1{font-size:clamp(25px,7vw,32px)}.cp-greeting{gap:8px}.cp-filter{padding:8px 11px}}
