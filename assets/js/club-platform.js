@@ -10,37 +10,53 @@
  const formatRange=x=>/^\d+(?:\s*[–—-]\s*\d+)?$/.test(x||'')?((x.match(/[–—-]/)?'Розділи ':'Розділ ')+x):x||'';
  const href=(s,stage=null)=>s.id==='christmas-flight'?'./winter/'+(Number.isInteger(stage)?'stage.html?stage='+stage:'ticket.html'):s.id==='marsiyas'?'./marsiyas/'+(Number.isInteger(stage)?'#stage/'+stage:''):'#season/'+encodeURIComponent(s.id)+(Number.isInteger(stage)?'/'+stage:'');
  const isDone=s=>num(s.total)>0&&num(s.completed)>=num(s.total);
- const cover=s=>{const n=el('div',undefined,'cp-book-cover');n.dataset.theme=s.id==='christmas-flight'?'winter':'neutral';n.append(el('span','✦'),el('strong',s.book_title),el('small',s.author));return n;};
+ const announced=Object.freeze({id:'marsiyas',title:'Марсіяс',book_title:'Дім у волошковому морі',author:'Т. Дж. Клюн'});
+ const cover=(s,edition=false)=>{const n=el('div',undefined,'cp-book-cover');n.dataset.theme=s.id==='christmas-flight'?'winter':s.id==='marsiyas'?'marsiyas':'neutral';
+  if(edition&&(s.id==='christmas-flight'||s.id==='marsiyas')){n.classList.add('cp-edition-cover');n.setAttribute('aria-hidden','true');n.append(el('small',s.id==='marsiyas'?'СЕЗОН 002':'СЕЗОН 001','cp-edition-num'),el('span',s.id==='marsiyas'?'✿':'✈','cp-edition-mark'),el('strong',s.id==='marsiyas'?'Марсіяс':'Рейс до Різдва'));}else n.append(el('span','✦'),el('strong',s.book_title),el('small',s.author));return n;};
+
  let state=null,registration=0,loading=false,seasonRevision=0,lastRefresh=0,refreshTimer=null;
  function reset(){registration++;seasonRevision++;state=null;loading=false;clearTimeout(refreshTimer);document.body.classList.remove('cp-signed','cp-catalog-ready','cp-other-memberships');for(const id of ['cp-home','cp-library','cp-profile-books','cp-profile-passport','cp-profile-stats','cp-journal','cp-season']){const root=$(id);if(root){root.replaceChildren();if(id!=='cp-season')root.hidden=true;}}document.querySelectorAll('.cp-nav-badge').forEach(x=>x.remove());}
  function progress(s){const group=el('div',undefined,'cp-progress'),m=el('progress');m.value=num(s.completed);m.max=Math.max(1,num(s.total));m.setAttribute('aria-label','Прогрес читання');group.append(m,el('small',num(s.completed)+' із '+num(s.total)+' етапів'));return group;}
  function book(s,{personal=false}={}){
   const item=el('article',undefined,'cp-book-card'),copy=el('div',undefined,'cp-book-info');
-  copy.append(el('span',s.id==='marsiyas'&&!s.published?'🔒 Приватний перегляд':isDone(s)?'✓ Сезон завершено':s.main_complete?'✓ Книжку прочитано':s.joined?'Читаю':s.registration_open?'Доступний для читання':'Набір завершено','cp-book-status'),el('h3',s.book_title),el('p',s.author,'fine'),el('p',s.title,'fine'));
+  copy.append(el('span',!s.published?'🔒 Приватний перегляд':isDone(s)?'✓ Сезон завершено':s.main_complete?'✓ Книжку прочитано':s.joined?'Читаю':s.registration_open?'Доступний для читання':'Набір завершено','cp-book-status'),el('h3',s.book_title),el('p',s.author,'fine'),el('p',s.title,'fine'));
   if(s.joined&&num(s.total)>0)copy.append(progress(s));
-  const next=s.joined&&s.next_stage!=null?Number(s.next_stage):null;copy.append(a(next!==null&&s.joined?'Продовжити читання →':isDone(s)?'Переглянути сезон →':'Відкрити сезон →',href(s,next),'primary link-button'));
-  item.append(cover(s),copy);if(personal&&s.rating!=null)copy.append(el('small','Моя оцінка: '+s.rating+' / 5','fine'));return item;
+  const next=s.joined&&!isDone(s)&&s.next_stage!=null?Number(s.next_stage):null;copy.append(a(next!==null&&s.joined?'Продовжити читання →':isDone(s)?'Переглянути сезон →':'Відкрити сезон →',href(s,next),'primary link-button'));
+  item.append(cover(s,!personal),copy);if(personal&&s.rating!=null)copy.append(el('small','Моя оцінка: '+s.rating+' / 5','fine'));return item;
  }
  function section(title,items){const group=el('section',undefined,'cp-library-group');group.append(el('h2',title));const grid=el('div',undefined,'cp-library-grid');items.forEach(s=>grid.append(book(s)));group.append(grid);return group;}
- function notices(data){const root=el('section',undefined,'cp-notice-card'),head=el('div',undefined,'cp-notice-heading');head.append(el('h2','Сповіщення'),el('span','🔔'));root.append(head);const n=data.unread||{};
+ function notices(data){const n=data.unread||{},hasNews=num(n.lounge)+num(n.recommendations)+num(n.announcements)>0||!!(data.poll&&!data.poll.voted),root=el('section',undefined,'cp-notice-card'),head=el('div',undefined,'cp-notice-heading');head.append(el('h2',hasNews?'Новини спільноти':'Спільнота'),el('span',hasNews?'🔔':'💬'));root.append(head);
   const list=el('div',undefined,'cp-notice-list');
-  for(const [label,key,hash] of [['Повідомлення у вітальні','lounge','#community'],['Нові рекомендації','recommendations','#community/recommendations'],['Оголошення клубу','announcements','#community/announcements']]){const row=a(label,hash,'cp-notice-row');if(num(n[key]))row.append(el('strong',num(n[key]),'cp-count'));else row.append(el('span','›','fine'));list.append(row);}
+  for(const [label,key,hash] of [['Книжкова вітальня','lounge','#community'],['Рекомендації','recommendations','#community/recommendations'],['Оголошення клубу','announcements','#community/announcements']]){const row=a(label,hash,'cp-notice-row');if(num(n[key]))row.append(el('strong',num(n[key]),'cp-count'));else row.append(el('span','›','fine'));list.append(row);}
   if(data.poll){const row=a(data.poll.question,'#community/polls','cp-notice-row');row.append(el('strong',data.poll.voted?'✓':'Голосувати','cp-count'));list.append(row);}
   root.append(list);return root;
  }
+ function upcoming(){const group=el('section',undefined,'cp-feature cp-upcoming-feature');group.append(el('h2','Наступний сезон'));const card=el('div',undefined,'cp-feature-body'),copy=el('div',undefined,'cp-feature-copy');copy.append(el('span','Сезон 002 · готується','cp-book-status'),el('h3',announced.book_title),el('p',announced.author+' · '+announced.title,'fine'),el('p','Відкриємо історію, щойно завершимо підготовку.','cp-feature-note'));card.append(cover(announced,true),copy);group.append(card);return group;}
+ function feature(title,s,preview=false){const group=el('section',undefined,'cp-feature');group.classList.toggle('cp-feature-preview',preview);group.append(el('h2',title),book(s));if(preview)group.append(el('p','Доступний лише учасникам приватної перевірки.','cp-feature-note'));return group;}
  function render(){
-  if(!state||!state.active())return;const data=state.data;if(!data)return;const rows=Array.isArray(data.seasons)?data.seasons:[],current=rows.find(s=>s.id!=='christmas-flight'&&s.published),inProgress=rows.filter(s=>s.joined&&!isDone(s)).sort((a,b)=>Number(b.id===current?.id)-Number(a.id===current?.id));
-  const library=$('cp-library');if(library){library.replaceChildren();if(current)library.append(section('Читаємо зараз',[current]));else{const upcoming=el('section',undefined,'cp-upcoming');upcoming.append(el('small','Сезон 002 · готується'),el('h2','Нова книжкова подорож'),el('p','Книжку вже обрали. Готуємо тематичні матеріали.'));library.append(upcoming);}
-    const older=rows.filter(s=>s.id!==current?.id&&!isDone(s));if(older.length)library.append(section('Бібліотека сезонів',older));
-    const completed=rows.filter(s=>isDone(s)&&s.id!==current?.id);if(completed.length)library.append(section('Мої завершені читання',completed));
-    library.append(a('🗳️ Обрати наступну книжку разом','#community/polls','cp-wide-link'));
-    document.body.classList.add('cp-catalog-ready');library.hidden=false;}
+  if(!state||!state.active())return;const data=state.data;if(!data)return;const rows=Array.isArray(data.seasons)?data.seasons:[],published=rows.filter(s=>s.published===true),previews=rows.filter(s=>s.published===false),current=published.find(s=>s.id!=='christmas-flight'),preview=previews.find(s=>s.id==='marsiyas'),inProgress=published.filter(s=>s.joined&&!isDone(s)).sort((a,b)=>Number(b.id===current?.id)-Number(a.id===current?.id));
+  const library=$('cp-library');if(library){library.replaceChildren();
+   if(preview&&!current)library.append(feature('Новий сезон · приватний перегляд',preview,true));
+   else if(current)library.append(feature(isDone(current)?'Поточний сезон':'Читаємо зараз',current));
+   else library.append(upcoming());
+   const others=published.filter(s=>s.id!==current?.id&&!isDone(s)),reading=others.filter(s=>s.joined),available=others.filter(s=>!s.joined);
+   if(reading.length)library.append(section('Мої читання',reading));
+   if(available.length)library.append(section('Бібліотека сезонів',available));
+   const completed=published.filter(s=>isDone(s)&&s.id!==current?.id);if(completed.length)library.append(section('Мої завершені читання',completed));
+   const otherPreviews=previews.filter(s=>s.id!==preview?.id||!!current);if(otherPreviews.length)library.append(section('Приватні перегляди',otherPreviews));
+   library.append(a('🗳️ Обрати наступну книжку разом','#community/polls','cp-wide-link'));
+   document.body.classList.add('cp-catalog-ready');library.hidden=false;
+  }
+  const publicTitle=$('next-season-title'),publicStatus=$('public-season-status'),publicDesc=$('public-season-desc');
+  if(publicTitle&&publicStatus&&publicDesc){const s=current||announced;publicTitle.textContent=s.book_title;publicStatus.textContent=current?'Поточний сезон':'Сезон 002 · готується';publicDesc.textContent=s.author+' · '+s.title; }
   if(!state.user||!state.profile)return;
   document.body.classList.add('cp-signed');
-  const home=$('cp-home');if(home){home.replaceChildren();const greeting=el('section',undefined,'cp-greeting');greeting.append(el('small','READING CLUB'),el('h1','Вітаємо, '+state.profile.display_name+'!'),el('p','Твій книжковий простір'));home.append(greeting);
-   const reading=el('section',undefined,'cp-now');reading.append(el('h2',inProgress.length?'Продовжити читання':current?'Читаємо зараз':'Наступний сезон'));
-   if(inProgress[0])reading.append(book(inProgress[0]));else if(current)reading.append(book(current));else{reading.append(el('p','Нова книжка вже обрана. Наступний сезон готується.'),a('До бібліотеки →','#seasons'));}
-   if(inProgress.length>1)reading.append(a('Усі мої читання →','#profile'));home.append(reading,notices(data));home.hidden=false;
+  const home=$('cp-home');if(home){home.replaceChildren();const greeting=el('section',undefined,'cp-greeting');greeting.append(el('h1','Вітаємо, '+state.profile.display_name+'!'));home.append(greeting);
+   if(preview&&!current)home.append(feature('Новий сезон · приватний перегляд',preview,true));
+   else if(current)home.append(feature(current.joined&&!isDone(current)?'Продовжити читання':'Поточний сезон',current));
+   else home.append(upcoming());
+   const resume=inProgress.find(s=>s.id!==current?.id);if(resume)home.append(feature('Продовжити читання',resume));
+   const links=el('div',undefined,'cp-home-links');links.append(a('Усі сезони →','#seasons','cp-wide-link'),a('Моя полиця →','#profile','cp-wide-link'));home.append(links,notices(data));home.hidden=false;
   }
   const total=num(data.unread?.lounge)+num(data.unread?.recommendations)+num(data.unread?.announcements)+(data.poll&&!data.poll.voted?1:0);
   document.querySelectorAll('[data-nav="community"]').forEach(n=>{n.querySelector('.cp-nav-badge')?.remove();if(total)n.append(el('span',total>99?'99+':String(total),'cp-nav-badge'));});
@@ -100,7 +116,7 @@
   }catch{error();}
  }
 
- function initMotion(){if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js').catch(()=>{});const root=$('club-charms');if(!root)return;const media=matchMedia('(prefers-reduced-motion: reduce)');let disabled=false;try{disabled=localStorage.getItem('rc-neutral-motion')==='off';}catch{}const toggle=$('neutral-toggle');
+ function initMotion(){const year=$('club-year');if(year)year.textContent=String(new Date().getFullYear());if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js').catch(()=>{});const root=$('club-charms');if(!root)return;const media=matchMedia('(prefers-reduced-motion: reduce)');let disabled=false;try{disabled=localStorage.getItem('rc-neutral-motion')==='off';}catch{}const toggle=$('neutral-toggle');
   function renderMotion(){root.hidden=disabled||media.matches;toggle.textContent=disabled?'Увімкнути книжкові анімації':'Вимкнути книжкові анімації';toggle.hidden=media.matches;}
   for(const [i,symbol,label] of [[0,'✦','Книжкова іскра'],[1,'📖','Відкрити книжкову іскру'],[2,'☕','Затишна чашка']]){const b=button(symbol,'cp-charm');b.style.setProperty('--i',i);b.setAttribute('aria-label',label);b.onclick=()=>{if(!root.hidden){b.classList.remove('cp-charm-burst');void b.offsetWidth;b.classList.add('cp-charm-burst');setTimeout(()=>b.classList.remove('cp-charm-burst'),700);}};root.append(b);}toggle.onclick=()=>{disabled=!disabled;try{localStorage.setItem('rc-neutral-motion',disabled?'off':'on');}catch{}renderMotion();};media.addEventListener?.('change',renderMotion);renderMotion();}
  window.RCPlatform=Object.freeze({start,reset,refresh,openSeason,initMotion});
