@@ -67,7 +67,7 @@ function journeyHtml(html,path,progress,hasLetter){
  if((journeyPlaces.has(path)||/^(room|spot|character)\//.test(path))&&!html.includes('href="'+next.href+'"')){
   html+='<section class="narrow journey-return" aria-label="Подальший шлях">'+link+'</section>';
  }
- if(path==='finale'&&progress===12)html+='<aside class="rc-support-card rc-support-finale" aria-label="Добровільні чайові"><span class="rc-support-icon" aria-hidden="true">☕</span><div class="rc-support-copy"><h2>На нові книжкові світи</h2><p>Якщо ця подорож залишила приємні спогади, можеш підтримати створення наступних книжкових світів. Чайові — добровільна подяка.</p><a class="rc-support-link" href="https://send.monobank.ua/jar/2c5pDaKMHA" target="_blank" rel="noopener noreferrer">Залишити чайові ↗</a></div></aside>';
+ if(path==='finale'&&progress===12)html+='<aside class="rc-support-card rc-support-finale" aria-label="Добровільна підтримка клубу"><span class="rc-support-icon" aria-hidden="true">☕</span><div class="rc-support-copy"><h2>На нові книжкові світи</h2><p>Якщо ця подорож залишила приємні спогади, можеш підтримати створення наступних книжкових світів. Підтримка цілком добровільна.</p><a class="rc-support-link" href="https://send.monobank.ua/jar/2c5pDaKMHA" target="_blank" rel="noopener noreferrer">Підтримати клуб ↗</a></div></aside>';
  return html;
 }
 // Motion is decorative by default. Only content, characters and destinations are actionable.
