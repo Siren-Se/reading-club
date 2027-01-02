@@ -1,5 +1,5 @@
-/* Local 2-D character rigging for the existing painted artwork. The image is
-   unchanged: a continuously skinned mesh moves only designated body regions.
+/* Local 2-D character rigging and eyelid animation for existing painted art.
+   The source images are unchanged: only designated regions are animated.
    No audio, new story material, or network request is needed. */
 (function(root){
 'use strict';
@@ -33,6 +33,8 @@ const rigs={
  '379112320':{kind:'dragon'},
  '2768934548':{kind:'blob'}
 };
+// Eye apertures are calibrated against native painted sprites.
+const eyelids={"107128107":[427,640,[205,66,9,6.5,0],[235,65,8.7,6.4,0]],"143625228":[427,640,[216,65,8.3,5,-4],[241,66,6.5,5,-2]],"379112320":[640,427,[223,64,18,13.5,0]],"516916335":[427,640,[200,71,9,5.4,-14],[227,63,7,5.2,-12]],"838542299":[427,640,[211,68,12,6.3,-19],[240,60,9,6,-19]],"976840358":[427,640,[201,75,11,7,-4],[235,70,9.5,6.5,-5]],"1001907311":[427,640,[191,66,10,5.2,-13],[216,59,8.5,4.8,-13]],"1136963490":[427,640,[206,79,11.5,8.7,-9],[239,72,10.3,9.2,-9]],"1215667557":[640,427,[194,101,11.5,11.6,-31],[239,117,14,13.5,23]],"1731404275":[640,585,[155,132,18,13,10],[225,132,24,14,-12]],"2142469272":[427,640,[206,69,11,4.8,-6],[229,65,7,3.8,-9]],"2541851547":[427,640,[213,141,13,7,-5],[258,135,9.5,7,-13]],"2628475519":[427,640,[199,54,8.5,4.5,-7],[220,49,6.8,4.5,-8]],"2718800619":[427,640,[200,65,10,5.5,-14],[224,57,8.2,4.8,-12]],"2768934548":[531,640,[232,30,15,14,12],[336,54,15,14,12]],"2773501236":[427,640,[212,81,12,9,-14],[244,73,10,9,-12]],"2787394379":[427,640,[198,130,15.5,11.8,-15],[244,118,12.8,11.6,-15]],"2792780455":[427,640,[229,81,11.5,10,-13],[259,73,9.4,9.5,-10]],"2836472064":[427,640,[199,68,10.2,5.2,-9],[228,64,9.5,5,-9]],"2945775946":[427,640,[199,128,11,5.5,-17],[229,116,8,7,-20]],"3048611014":[427,640,[215,86,10.5,7,-12],[247,75,8.4,7,-12]],"3641460236":[427,640,[207,61,9,5.5,-8],[226,57,7,5,-8]],"4290822450":[427,640,[211,68,12,6.3,-19],[240,60,9,6,-19]]};
 const moods={
  reserved:{head:3.5,upper:5,fore:9,period:8.7},
  strict:{head:5,upper:3,fore:5,period:9.6},
@@ -201,7 +203,86 @@ function paint2D(ctx,image,mesh,w,h){
   ctx.transform(A,B,C,D,x0-A*u0-C*v0,y0-B*u0-D*v0);ctx.drawImage(image,0,0);ctx.restore();
  }
 }
-const api={rigs,rigKey,makeMesh,deform,paint2D};
+// Irregular per-actor blink cadence; the eyelids close rapidly and reopen
+// a little more slowly. No simultaneous global CSS blink or frame jump.
+function blinkPlan(id){
+ let seed=Number(rigKey(id))>>>0;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ const times=[];let at=.65+random()*2.7;
+ for(let n=0;n<10;n++){
+   const duration=.205+random()*.075;times.push([at,duration]);
+   if(random()<.19){at+=duration+.095+random()*.1;times.push([at,.18+random()*.055])}
+   at+=2.8+random()*3.5;
+ }
+ return {times,period:at,phase:random()*.6};
+}
+function blinkValue(plan,seconds){
+ const t=((seconds+plan.phase)%plan.period+plan.period)%plan.period;
+ for(const [at,duration] of plan.times){
+   const p=(t-at)/duration;if(p<0||p>1)continue;
+   return p<.39?smooth(0,.39,p):p<.53?1:1-smooth(.53,1,p);
+ }
+ return 0;
+}
+// Warp the original eyelid texture in eye-aligned local coordinates. Compress
+// the painted eye aperture and stretch only the neighboring lid skin. This
+// preserves the original eyelashes, skin/fur colors and character identity;
+// the resulting texture is passed through the existing head/body rig.
+function makeBlinkArtwork(image,id,createCanvas){
+ const spec=eyelids[rigKey(id)];if(!spec)return null;
+ const W=image.naturalWidth||image.width,H=image.naturalHeight||image.height;
+ const result=createCanvas(W,H),ctx=result.getContext('2d');if(!ctx)return null;
+ const patches=[];
+ for(const e of spec.slice(2)){
+   const [ex,ey,rx0,ry0,angle]=e,scaleX=W/spec[0],scaleY=H/spec[1];
+   const cx=ex*scaleX,cy=ey*scaleY,rx=rx0*scaleX,ry=ry0*scaleY,a=deg(angle);
+   const kind=rigs[rigKey(id)].kind,blob=kind==='blob',marginX=Math.max(2*scaleX,rx*.20),marginY=Math.max(2*scaleY,ry*.30);
+   const w=Math.ceil(2*(rx+marginX)),h=Math.ceil(2*(ry+marginY));
+   const source=createCanvas(w,h),src=source.getContext('2d'),work=createCanvas(w,h),draw=work.getContext('2d');
+   if(!src||!draw)return null;
+   src.translate(w/2,h/2);src.rotate(-a);src.translate(-cx,-cy);src.drawImage(image,0,0,W,H);
+   const mask=createCanvas(w,h),m=mask.getContext('2d');
+   m.translate(w/2,h/2);m.scale(w/2,h/2);
+   const fade=m.createRadialGradient(0,0,0,0,0,1);fade.addColorStop(0,'#fff');fade.addColorStop(.79,'#fff');fade.addColorStop(1,'transparent');
+   m.fillStyle=fade;m.fillRect(-1,-1,2,2);
+   patches.push({cx,cy,rx,ry,a,w,h,source,work,draw,mask,blob,kind})
+ }
+ let previous=-1;
+ function frame(amount){
+   amount=clamp(amount);if(amount===previous)return result;previous=amount;
+   ctx.clearRect(0,0,W,H);ctx.drawImage(image,0,0,W,H);
+   if(amount<.005)return result;
+   for(const p of patches){
+    const {cx,cy,ry,a,w,h,source,work,draw,mask,blob,kind}=p;
+    const top=h/2-ry,bottom=h/2+ry;
+    const closeTop=top+(blob?.18:1.42)*ry*amount,closeBottom=bottom-(blob?1.78:.54)*ry*amount;
+    draw.clearRect(0,0,w,h);draw.globalCompositeOperation='source-over';
+    for(let y=0;y<h;y++){
+      const v=y+.5;
+      const srcY=v<closeTop?v*top/closeTop:v<=closeBottom?top+(v-closeTop)*(bottom-top)/(closeBottom-closeTop):bottom+(v-closeBottom)*(h-bottom)/(h-closeBottom);
+      // A stretched eyebrow is not an eyelid. For the newly covered eye
+      // area, sample the painted skin/fur immediately below the aperture.
+      const covered=(v>=top&&v<closeTop)||(v>closeBottom&&v<=bottom);
+      const skinY=Math.min(h-1,bottom+(h-bottom)*.68);
+      const sample=covered?skinY:srcY;
+      if(covered&&kind==='dog'){
+        // The muzzle crosses beneath the left eye; never stretch that dark
+        // nose or white marking up over the eyelid.
+        const grad=draw.createLinearGradient(0,0,w,0);grad.addColorStop(0,'#b08860');grad.addColorStop(.5,'#c7a27d');grad.addColorStop(1,'#b48d68');draw.fillStyle=grad;draw.fillRect(0,y,w,1);
+      }else draw.drawImage(source,0,clamp(sample-.5,0,h-1),w,1,0,y,w,1)
+    }
+    if(amount>.78){
+      const y=(closeTop+closeBottom)/2,half=p.rx*.82;
+      draw.save();draw.globalAlpha=.67*smooth(.78,1,amount);draw.strokeStyle=blob?'#65602e':'#392a26';draw.lineWidth=Math.max(.65,ry*.115);draw.lineCap='round';draw.beginPath();draw.moveTo(w/2-half,y-ry*.13);draw.quadraticCurveTo(w/2,y+ry*.12,w/2+half,y-ry*.13);draw.stroke();draw.restore();
+    }
+    draw.globalCompositeOperation='destination-in';draw.drawImage(mask,0,0);draw.globalCompositeOperation='source-over';
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(a);ctx.drawImage(work,-w/2,-h/2);ctx.restore();
+   }
+   return result;
+ }
+ return {frame,canvas:result,patches};
+}
+
+const api={rigs,rigKey,makeMesh,deform,paint2D,eyelids,blinkPlan,blinkValue,makeBlinkArtwork};
 if(typeof module==='object'&&module.exports){module.exports=api;return}
 if(!root||!root.document)return;
 const d=root.document, items=new Set(), byHost=new WeakMap();
@@ -218,6 +299,11 @@ function makeGL(){
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);return tx
   }
+  function update(tx,image){
+    if(gl.isContextLost())throw Error('context');
+    gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,image);
+  }
   function draw(item){
     if(gl.isContextLost())throw Error('context');
     if(canvas.width!==item.canvas.width||canvas.height!==item.canvas.height){canvas.width=item.canvas.width;canvas.height=item.canvas.height}
@@ -228,7 +314,7 @@ function makeGL(){
     gl.bindTexture(gl.TEXTURE_2D,item.texture);gl.drawElements(gl.TRIANGLES,item.mesh.indices.length,gl.UNSIGNED_SHORT,0);
     item.ctx.clearRect(0,0,item.canvas.width,item.canvas.height);item.ctx.drawImage(canvas,0,0)
   }
-  return {draw,texture,dispose:tx=>gl.deleteTexture(tx)}
+  return {draw,texture,update,dispose:tx=>gl.deleteTexture(tx)}
  }catch{return null}
 }
 function discard(item){
@@ -238,6 +324,7 @@ function discard(item){
 }
 function clear(){generation++;if(raf){root.cancelAnimationFrame(raf);raf=0}for(const i of [...items])discard(i);lastFrame=0}
 function schedule(){if(!raf&&enabled&&!d.hidden&&[...items].some(i=>i.visible&&!i.external))raf=root.requestAnimationFrame(tick)}
+const canvasFactory=(w,h)=>{const c=d.createElement('canvas');c.width=w;c.height=h;return c};
 const outdoors=new Set(['rain-street','house','garden','beach','pier','bay','cottage','entrance','forest','village','finale']);
 function tick(now){
  raf=0;if(!enabled||d.hidden)return;
@@ -254,7 +341,23 @@ function tick(now){
     if(r>=1)i.reactAt=null;
     const wander=i.outdoor?bump(sec+i.mesh.seed,15,.20,.58):0;
     deform(i.mesh,sec,reaction,wander);
-    if(renderer&&i.texture){try{renderer.draw(i)}catch{renderer=null;i.mesh=makeMesh(i.id,i.aspect,11,15);deform(i.mesh,sec,reaction,wander);paint2D(i.ctx,i.image,i.mesh,i.canvas.width,i.canvas.height)}}else{if(i.mesh.cols>11){i.mesh=makeMesh(i.id,i.aspect,11,15);deform(i.mesh,sec,reaction,wander)}paint2D(i.ctx,i.image,i.mesh,i.canvas.width,i.canvas.height)}
+    // Allocate blink textures only when a visible actor first closes its eyes.
+    // No work or texture upload is required during the open-eye interval.
+    const amount=blinkValue(i.blinkPlan,sec);let art=i.image;
+    if(amount>.005){
+      try{
+        if(i.blinkArtwork===null)i.blinkArtwork=makeBlinkArtwork(i.image,i.id,canvasFactory)||false;
+        if(i.blinkArtwork)art=i.blinkArtwork.frame(amount);
+      }catch{i.blinkArtwork=false;art=i.image}
+    }
+    if(renderer&&i.texture){
+      try{
+        if(art!==i.textureSource||(art!==i.image&&amount!==i.textureAmount)){
+          renderer.update(i.texture,art);i.textureSource=art;i.textureAmount=amount;
+        }
+        renderer.draw(i)
+      }catch{renderer=null;i.mesh=makeMesh(i.id,i.aspect,11,15);deform(i.mesh,sec,reaction,wander);paint2D(i.ctx,art,i.mesh,i.canvas.width,i.canvas.height)}
+    }else{if(i.mesh.cols>11){i.mesh=makeMesh(i.id,i.aspect,11,15);deform(i.mesh,sec,reaction,wander)}paint2D(i.ctx,art,i.mesh,i.canvas.width,i.canvas.height)}
     if(i.outdoor){const shift=9*wave(sec+i.mesh.seed,15)*wander;i.host.style.translate=shift.toFixed(2)+'% 0'}
     i.wrap.classList.add('rig-ready')
    }catch{discard(i)}
@@ -272,7 +375,7 @@ function mount(host,wrap,image,id,scene){
    const aspect=image.naturalWidth/image.naturalHeight,scale=Math.min(1,380/Math.max(image.naturalWidth,image.naturalHeight));
    const canvas=d.createElement('canvas');canvas.width=Math.max(24,Math.round(image.naturalWidth*scale));canvas.height=Math.max(24,Math.round(image.naturalHeight*scale));
    canvas.className='rig-canvas';canvas.setAttribute('aria-hidden','true');const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return;
-   const item={id,host,wrap,image,canvas,ctx,aspect,mesh:makeMesh(id,aspect,renderer?24:11,renderer?30:15),start:performance.now(),reactAt:null,visible:true,outdoor:false,external:false,texture:null};
+   const item={id,host,wrap,image,canvas,ctx,aspect,mesh:makeMesh(id,aspect,renderer?24:11,renderer?30:15),start:performance.now(),reactAt:null,visible:true,outdoor:false,external:false,texture:null,textureSource:image,textureAmount:0,blinkPlan:blinkPlan(id),blinkArtwork:null};
    if(renderer)try{item.texture=renderer.texture(image)}catch{renderer=null;item.mesh=makeMesh(id,aspect,11,15)}
    wrap.append(canvas);items.add(item);byHost.set(host,item);if(obs)obs.observe(wrap);schedule()
   }catch{/* The untouched original stays visible. */}
