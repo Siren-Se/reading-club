@@ -30,6 +30,10 @@ const walk=(p)=>({type:'walk',p}), wait=(ms)=>({type:'wait',ms});
 const cityTurn=(frames,ms=430)=>({type:'pose',frames,ms});
 const cityStand=(frame,ms=2200)=>cityTurn([frame],ms);
 const hop=(p,dir)=>({type:'hop',p,dir,ms:580});
+const stationGesture=(kind,ms)=>({type:'gesture',kind,ms});
+const stationTurn=(frames,ms=420)=>cityTurn(frames,ms);
+const welcome=()=>({type:'welcome',ms:1600});
+const stationActor=(scene,id)=>scene==='station'&&id==='zoe-wingless';
 const quietScene=scene=>scene==='rain-street'||scene==='rain-home-inside';
 function plan(scene,id,origin,prop,poses=true){
  // Home: walk to the bed, climb over the rim, wash/rest, then leave.
@@ -47,15 +51,39 @@ function plan(scene,id,origin,prop,poses=true){
   cityTurn([[1,1],[0,1],[1,-1],[2,-1]],650),
   walk(origin),cityTurn([[2,-1],[1,-1],[0,1]],500)
  ];
- if(scene==='station'&&id==='suitcase'&&prop)return [
-  walk([40.2,79]),{type:'lift',ms:550},wait(400),walk([31,81]),wait(470),walk([40.2,79]),{type:'lower',ms:550},wait(250),walk(origin)
- ];
+ if(scene==='station'){
+  if(id==='zoe-wingless')return [stationGesture('greet',1550),wait(900)];
+  if(id==='linus')return poses?[
+   stationTurn([[0,1],[1,1],[2,1]]),walk([43,72.5]),
+   stationTurn([[2,1],[1,1]]),welcome(),cityStand([1,1],1000),
+   stationTurn([[1,1],[0,1],[1,-1],[2,-1]],650),walk(origin),
+   stationTurn([[2,-1],[1,-1],[0,1]],460)
+  ]:[walk([43,72.5]),welcome(),walk(origin)];
+  if(id==='calliope')return poses?[
+   stationTurn([[0,1],[1,1],[2,1]]),walk([64,83]),
+   stationTurn([[2,1],[3,1]],520),cityStand([3,1],550),
+   stationTurn([[3,1],[6,1]],540),cityStand([6,1],2300),
+   cityTurn([[6,1],[4,1]],550),cityStand([4,1],1400),
+   stationTurn([[4,1],[1,-1],[2,-1]],650),walk(origin),
+   stationTurn([[2,-1],[1,1],[0,1]],480)
+  ]:[walk([64,83]),wait(1600),walk(origin)];
+  if(id==='suitcase'&&prop)return [
+   stationTurn([[0,1],[1,1],[2,1]]),walk([40.2,79]),
+   stationTurn([[2,1],[1,1],[0,1]]),stationGesture('reach',500),
+   {type:'lift',ms:650},wait(350),
+   stationTurn([[0,1],[1,-1],[2,-1]]),walk([31,81]),
+   stationTurn([[2,-1],[1,-1],[0,1],[1,1],[2,1]],850),walk([40.2,79]),
+   stationTurn([[2,1],[1,1],[0,1]]),{type:'lower',ms:650},wait(300),
+   stationTurn([[0,1],[1,-1],[2,-1]]),walk(origin),
+   stationTurn([[2,-1],[1,-1],[0,1]],480)
+  ];
+ }
  const dest=paths[scene]?.[id];return dest?[walk(dest),wait(650),walk(origin)]:[];
 }
 if(typeof module==='object'&&module.exports)module.exports={paths,sheets,plan,depth,stationDepth,sceneDepth,frameAt,distance};
 if(!root||!root.document)return;
 const d=root.document;
-let entries=[],active=null,raf=0,timer=0,enabled=false,epoch=0,lastAuto=0,cityWalked=false;
+let entries=[],active=null,raf=0,timer=0,enabled=false,epoch=0,lastAuto=0,cityWalked=false,stationMoved=false;
 const css=(el,n)=>parseFloat(root.getComputedStyle(el).getPropertyValue(n));
 const origin=el=>[css(el,'--hx'),css(el,'--hy')];
 function propGroundY(scene,prop){
@@ -72,22 +100,23 @@ function position(el,p,w){
 function reset(el){if(!el)return;for(const n of ['left','top','width','translate'])el.style.removeProperty(n)}
 function resetActive(){
  if(!active)return;
- const e=active.e;e.host.classList.remove('action-walking','action-active','action-posing','action-resting','action-hopping','action-sleeping');e.layer.style.removeProperty('transform');if(e.pose)e.pose.style.removeProperty('transform');
- reset(e.host);root.MarsiyasMotion?.hold(e.host,false);
+ const e=active.e;e.host.classList.remove('action-walking','action-active','action-posing','action-resting','action-hopping','action-sleeping');e.layer?.style.removeProperty('transform');if(e.pose)e.pose.style.removeProperty('transform');
+ reset(e.host);root.MarsiyasMotion?.hold(e.host,false);root.MarsiyasMotion?.gesture?.(e.host,'',0);
+ if(active.partner)root.MarsiyasMotion?.gesture?.(active.partner.host,'',0);
  if(active.prop){reset(active.prop);active.prop.classList.remove('action-carried')}
  active=null;
 }
 function clear(){
- epoch++;cityWalked=false;if(raf)root.cancelAnimationFrame(raf);raf=0;clearTimeout(timer);resetActive();
- for(const e of entries){e.layer.remove();e.pose?.remove()}
+ epoch++;cityWalked=false;stationMoved=false;lastAuto=0;if(raf)root.cancelAnimationFrame(raf);raf=0;clearTimeout(timer);resetActive();
+ for(const e of entries){e.layer?.remove();e.pose?.remove()}
  entries=[];
 }
 function schedule(){
  if(!enabled||!entries.some(e=>e.host.isConnected)||d.hidden)return;
  clearTimeout(timer);timer=root.setTimeout(()=>{if(!enabled||active||d.hidden){schedule();return}
-  const modal=d.getElementById('overlay');const usable=entries.filter(e=>e.ready&&paths[e.scene]?.[e.id]&&e.host.isConnected&&visible(e.el));
+  const modal=d.getElementById('overlay');const usable=entries.filter(e=>e.ready&&(paths[e.scene]?.[e.id]||stationActor(e.scene,e.id))&&e.host.isConnected&&visible(e.el));
   if(modal&&!modal.hidden||!usable.length){schedule();return;}
-  start(usable[lastAuto++%usable.length],null);}, entries.some(e=>quietScene(e.scene))?(cityWalked?22000+Math.random()*10000:8500+Math.random()*3500):5000+Math.random()*2800);
+  start(usable[lastAuto++%usable.length],null);}, entries.some(e=>e.scene==='station')?(stationMoved?11500+Math.random()*6500:4200+Math.random()*2200):entries.some(e=>quietScene(e.scene))?(cityWalked?22000+Math.random()*10000:8500+Math.random()*3500):5000+Math.random()*2800);
 }
 function visible(el){const r=el.getBoundingClientRect();return r.height>0&&r.width>0&&r.bottom>80&&r.top<root.innerHeight-80}
 function mount(app,cache){
@@ -97,33 +126,34 @@ function mount(app,cache){
   for(const host of el.querySelectorAll('.hotpoint.actor')){
    const original=host.querySelector('.natural-original'),wrap=host.querySelector('.natural-actor'),id=host.dataset.hot,
    src=cache.get(sheets[original?.dataset.artId]);
-   if(!src||!wrap||!paths[scene]?.[id])continue;
+   const gestures=stationActor(scene,id);
+   if(!wrap||(!gestures&&(!src||!paths[scene]?.[id])))continue;
    const base=origin(host),w=css(host,'--hs');
    if(![...base,w].every(Number.isFinite))continue;
-   const layer=d.createElement('span');layer.className='action-walk-art';layer.setAttribute('aria-hidden','true');
-   layer.style.backgroundImage='url("'+src+'")';wrap.append(layer);
-   const e={el,scene,host,id,base,w,layer,ready:false,pose:null,poseReady:false,poseCount:3};entries.push(e);
-   const poseId=scene==='rain-street'&&id==='linus'?'motion-linus':scene==='rain-home-inside'&&id==='calliope'?'motion-calliope':'';
+   let layer=null;if(!gestures){layer=d.createElement('span');layer.className='action-walk-art';layer.setAttribute('aria-hidden','true');
+   layer.style.backgroundImage='url("'+src+'")';wrap.append(layer);}
+   const e={el,scene,host,id,base,w,layer,ready:gestures,pose:null,poseReady:false,poseCount:3};entries.push(e);
+   const poseId=(scene==='rain-street'||scene==='station')&&id==='linus'?'motion-linus':(scene==='rain-home-inside'||scene==='station')&&id==='calliope'?'motion-calliope':'';
    if(poseId&&cache.has(poseId)){
     e.poseCount=id==='calliope'?7:3;
     const pose=d.createElement('span');pose.className='action-pose-art';pose.setAttribute('aria-hidden','true');pose.style.backgroundImage='url("'+cache.get(poseId)+'")';pose.style.backgroundSize=(e.poseCount*100)+'% 100%';wrap.append(pose);e.pose=pose;
     const portrait=new Image();portrait.onload=()=>{if(token===epoch&&host.isConnected)e.poseReady=true};portrait.src=cache.get(poseId);
    }
-   const pre=new Image();pre.onload=()=>{if(token===epoch&&host.isConnected)e.ready=true};pre.src=src;
+   if(!gestures){const pre=new Image();pre.onload=()=>{if(token===epoch&&host.isConnected)e.ready=true};pre.src=src;}
   }
  }
  schedule()
 }
 function find(scene,id){return entries.find(e=>e.scene===scene&&e.id===(id==='suitcase'?'linus':id)&&e.ready)}
-function label(scene,id){if(!find(scene,id))return '';if(id==='suitcase')return scene==='station'?'Підняти валізу й пройтися':'';return paths[scene]?.[id]?(scene==='rain-street'?'Пройтися дощовою вулицею':scene==='rain-home-inside'?'Поспостерігати за Калліопою':'Прогулятися'):''}
+function label(scene,id){if(!find(scene,id))return '';if(id==='suitcase')return scene==='station'?'Підняти валізу й пройтися':'';if(scene==='station')return {'linus':'Прогулятися пероном','calliope':'Поспостерігати за Калліопою','zoe-wingless':'Привітатися з Зої'}[id]||'';return paths[scene]?.[id]?(scene==='rain-street'?'Пройтися дощовою вулицею':scene==='rain-home-inside'?'Поспостерігати за Калліопою':'Прогулятися'):''}
 function start(e,prop){
  if(!enabled||active||!e?.ready||!e.host.isConnected)return false;
  const route=plan(e.scene,prop?'suitcase':e.id,e.base,prop,e.poseReady);
  if(!route.length)return false;
- clearTimeout(timer);if(quietScene(e.scene))cityWalked=true;
- root.MarsiyasMotion?.hold(e.host,true);
+ clearTimeout(timer);if(quietScene(e.scene))cityWalked=true;if(e.scene==='station')stationMoved=true;
+ root.MarsiyasMotion?.hold(e.host,e.scene!=='station');
  e.host.classList.add('action-active');
- active={e,route,index:0,from:e.base.slice(),p:e.base.slice(),traveled:0,dir:1,prop,propBase:prop?origin(prop):null,propW:prop?css(prop,'--hs'):0,propFoot:prop?propGroundY(e.el,prop):null,carry:0,start:performance.now(),duration:0};
+ active={e,route,index:0,from:e.base.slice(),p:e.base.slice(),traveled:0,dir:1,prop,propBase:prop?origin(prop):null,propW:prop?css(prop,'--hs'):0,propFoot:prop?propGroundY(e.el,prop):null,carry:0,partner:e.scene==='station'&&e.id==='linus'?find('station','zoe-wingless'):null,handX:.29,handY:.32,walkFrame:0,start:performance.now(),duration:0};
  raf=root.requestAnimationFrame(tick);return true
 }
 function play(scene,id){
@@ -138,7 +168,14 @@ function carriedPos(a,w){
  // Carry the case at hand height; the case remains upright and its handle
  // is above its center. Same attachment point follows the actor's feet.
  const caseH=a.prop.getBoundingClientRect().height/r.height*100;
- return [a.p[0]+w*.29,a.p[1]-h*.32+caseH*.40]
+ // The painted near hand alternates position across the walk atlas. Keep the
+ // suitcase handle close to that hand, including a mirrored turn.
+ const hand=[-.36,-.32,-.21,-.35,-.34,-.29,-.09,-.04];
+ const walking=a.e.host.classList.contains('action-walking'),posing=a.e.host.classList.contains('action-posing')&&a.poseFrame!==0;
+ const x=walking?hand[a.walkFrame]*a.dir:posing?-.14*a.poseDir:.29;
+ const y=walking?.39:posing?.36:.32;
+ a.handX=mix(a.handX,x,.22);a.handY=mix(a.handY,y,.22);
+ return [a.p[0]+w*a.handX,a.p[1]-h*a.handY+caseH*.40]
 }
 function tick(now){
  raf=0;const a=active;if(!a)return;
@@ -151,13 +188,21 @@ function tick(now){
   a.duration=seg.type==='walk'?Math.max(750,distance(a.from,seg.p)*100):seg.ms;
   if(seg.type==='walk')a.dir=seg.p[0]<a.from[0]?-1:1;
  }
- const t=clamp((now-a.start)/a.duration,0,1);
+ const t=clamp((now-a.start)/a.duration,0,1),ease=t*t*(3-2*t);
+ if(e.scene==='station'){
+  const showingArt=seg.type==='walk'||((seg.type==='pose'||seg.type==='welcome')&&e.poseReady);
+  root.MarsiyasMotion?.hold(e.host,showingArt);
+  const kind=seg.type==='gesture'?seg.kind:(seg.type==='lift'||seg.type==='lower')?'reach':'';
+  const amount=seg.type==='gesture'?(kind==='reach'?ease:Math.sin(Math.PI*t)):seg.type==='lift'?1-ease:seg.type==='lower'?Math.sin(Math.PI*t):0;
+  root.MarsiyasMotion?.gesture?.(e.host,kind,amount);
+  if(a.partner)root.MarsiyasMotion?.gesture?.(a.partner.host,'greet',seg.type==='welcome'?Math.sin(Math.PI*t):0);
+ }
  if(seg.type==='walk'){
   // Uniform speed and distance-based frame progression keep footfalls tied
   // to movement; no oscillating translate on a static pose.
   a.p=[mix(a.from[0],seg.p[0],t),mix(a.from[1],seg.p[1],t)];
   const f=frameAt(a.traveled+distance(a.from,a.p),e.w*(e.scene==='rain-street'?.78:1));
-  e.layer.style.backgroundPositionX=(f*100/7)+'%';
+  a.walkFrame=f;e.layer.style.backgroundPositionX=(f*100/7)+'%';
   e.layer.style.transform='scaleX('+a.dir+')';
   e.host.classList.remove('action-posing','action-hopping','action-sleeping');e.host.classList.add('action-walking');
  }else{
@@ -166,12 +211,12 @@ function tick(now){
    a.p=[mix(a.from[0],seg.p[0],t),mix(a.from[1],seg.p[1],t)];
    e.pose.style.backgroundPositionX=(2*100/(e.poseCount-1))+'%';e.pose.style.transform='scaleX('+seg.dir+')';
    e.host.classList.remove('action-sleeping');e.host.classList.add('action-posing','action-hopping');
-  }else if(seg.type==='pose'&&e.poseReady){
-   const [frame,dir]=seg.frames[Math.min(seg.frames.length-1,Math.floor(t*seg.frames.length))];
-   e.pose.style.backgroundPositionX=(frame*100/(e.poseCount-1))+'%';e.pose.style.transform='scaleX('+dir+')';
+  }else if((seg.type==='pose'||seg.type==='welcome')&&e.poseReady){
+   const [frame,dir]=seg.type==='welcome'?[1,1]:seg.frames[Math.min(seg.frames.length-1,Math.floor(t*seg.frames.length))];
+   a.poseFrame=frame;a.poseDir=dir;e.pose.style.backgroundPositionX=(frame*100/(e.poseCount-1))+'%';e.pose.style.transform='scaleX('+dir+')';
    e.host.classList.add('action-posing');e.host.classList.remove('action-hopping');e.host.classList.toggle('action-sleeping',e.scene==='rain-home-inside'&&frame===5);
   }else e.host.classList.remove('action-posing','action-hopping','action-sleeping');
-  if(seg.type==='lift')a.carry=t;else if(seg.type==='lower')a.carry=1-t;
+  if(seg.type==='lift')a.carry=ease;else if(seg.type==='lower')a.carry=1-ease;
  }
  const w=e.w*sceneDepth(e.scene,e.base[1],a.p[1]);
  const lift=seg.type==='hop'?Math.sin(Math.PI*t)*2.8:0;

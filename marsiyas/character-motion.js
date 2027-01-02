@@ -113,22 +113,26 @@ function armWeights(x,y,arm,a){
  const elbowFade=smooth(0,.065,Math.hypot((x-elbow[0])*a,y-elbow[1]));
  return [Math.max(upper,lower)*shoulderFade,lower*elbowFade];
 }
-function deform(mesh,time,react=0,walk=0){
+function deform(mesh,time,react=0,walk=0,action=null){
  const {rig:r,aspect:a,vertices:v,positions:p,seed}=mesh,t=time+seed,kind=r.kind;
  const mood=moods[r.mood]||moods.warm,g=bump(t,mood.period),side=wave(t,mood.period*1.7),gesture=Math.max(g,react),nod=wave(t,mood.period*.74);
  const breath=wave(t,3.8),flap=wave(t,1.35),tail=wave(t,1.65),step=wave(t,.96)*walk;
  const leftShoulder=r.left?.slice(0,2),leftElbow=r.left?.slice(2,4),rightShoulder=r.right?.slice(0,2),rightElbow=r.right?.slice(2,4);
- const angleHead=deg(mood.head*(.55*side+.45*nod*gesture)+react*4);
+ const amount=clamp(action?.amount||0),greet=action?.kind==='greet'?amount:0,reach=action?.kind==='reach'?amount:0;
+ const angleHead=deg(-7*greet+5*reach+mood.head*(.55*side+.45*nod*gesture)+react*4);
  // The two arm actions alternate, rather than moving the entire character in sync.
- const leftU=deg(mood.upper*gesture*(.75+.24*wave(t,1.3))+step*5);
- const rightU=deg(-mood.upper*(.4*g+.65*react)*(.7+.25*wave(t,1.15))-step*5);
- const leftF=deg(mood.fore*gesture*(.73+.25*wave(t,1.2)));
- const rightF=deg(-mood.fore*(.22*g+.8*react)*(.70+.26*wave(t,1.1)));
+ const leftU=deg(-16*greet+mood.upper*gesture*(.75+.24*wave(t,1.3))+step*5);
+ const rightU=deg(-8*reach-mood.upper*(.4*g+.65*react)*(.7+.25*wave(t,1.15))-step*5);
+ const leftF=deg(28*greet+mood.fore*gesture*(.73+.25*wave(t,1.2)));
+ const rightF=deg(-8*reach-mood.fore*(.22*g+.8*react)*(.70+.26*wave(t,1.1)));
  const o=[0,0];
  for(let i=0;i<v.length;i++){
    const z=v[i],x=z.x,y=z.y;o[0]=o[1]=0;
    if(kind==='human'){
      rotation(x,y,r.neck,angleHead,a,z.head,o);o[1]+=-.0045*breath*z.chest-.009*react*z.head;
+     // Lean toward the luggage while keeping the feet on their painted plane.
+     const bend=reach*(1-smooth(.48,.95,y));
+     o[0]+=.038*bend;o[1]+=.035*bend;
      if(!r.folded){
       rotation(x,y,leftShoulder,leftU,a,z.left[0],o);
       rotation(x,y,leftElbow,leftF,a,z.left[1],o);
@@ -340,7 +344,7 @@ function tick(now){
     const reaction=i.reactAt===null?0:Math.sin(Math.PI*r);
     if(r>=1)i.reactAt=null;
     const wander=i.outdoor?bump(sec+i.mesh.seed,15,.20,.58):0;
-    deform(i.mesh,sec,reaction,wander);
+    deform(i.mesh,sec,reaction,wander,i.action);
     // Allocate blink textures only when a visible actor first closes its eyes.
     // No work or texture upload is required during the open-eye interval.
     const amount=blinkValue(i.blinkPlan,sec);let art=i.image;
@@ -356,8 +360,8 @@ function tick(now){
           renderer.update(i.texture,art);i.textureSource=art;i.textureAmount=amount;
         }
         renderer.draw(i)
-      }catch{renderer=null;i.mesh=makeMesh(i.id,i.aspect,11,15);deform(i.mesh,sec,reaction,wander);paint2D(i.ctx,art,i.mesh,i.canvas.width,i.canvas.height)}
-    }else{if(i.mesh.cols>11){i.mesh=makeMesh(i.id,i.aspect,11,15);deform(i.mesh,sec,reaction,wander)}paint2D(i.ctx,art,i.mesh,i.canvas.width,i.canvas.height)}
+      }catch{renderer=null;i.mesh=makeMesh(i.id,i.aspect,11,15);deform(i.mesh,sec,reaction,wander,i.action);paint2D(i.ctx,art,i.mesh,i.canvas.width,i.canvas.height)}
+    }else{if(i.mesh.cols>11){i.mesh=makeMesh(i.id,i.aspect,11,15);deform(i.mesh,sec,reaction,wander,i.action)}paint2D(i.ctx,art,i.mesh,i.canvas.width,i.canvas.height)}
     if(i.outdoor){const shift=9*wave(sec+i.mesh.seed,15)*wander;i.host.style.translate=shift.toFixed(2)+'% 0'}
     i.wrap.classList.add('rig-ready')
    }catch{discard(i)}
@@ -375,7 +379,7 @@ function mount(host,wrap,image,id,scene){
    const aspect=image.naturalWidth/image.naturalHeight,scale=Math.min(1,380/Math.max(image.naturalWidth,image.naturalHeight));
    const canvas=d.createElement('canvas');canvas.width=Math.max(24,Math.round(image.naturalWidth*scale));canvas.height=Math.max(24,Math.round(image.naturalHeight*scale));
    canvas.className='rig-canvas';canvas.setAttribute('aria-hidden','true');const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)return;
-   const item={id,host,wrap,image,canvas,ctx,aspect,mesh:makeMesh(id,aspect,renderer?24:11,renderer?30:15),start:performance.now(),reactAt:null,visible:true,outdoor:false,external:false,texture:null,textureSource:image,textureAmount:0,blinkPlan:blinkPlan(id),blinkArtwork:null};
+   const item={id,host,wrap,image,canvas,ctx,aspect,mesh:makeMesh(id,aspect,renderer?24:11,renderer?30:15),start:performance.now(),reactAt:null,action:null,visible:true,outdoor:false,external:false,texture:null,textureSource:image,textureAmount:0,blinkPlan:blinkPlan(id),blinkArtwork:null};
    if(renderer)try{item.texture=renderer.texture(image)}catch{renderer=null;item.mesh=makeMesh(id,aspect,11,15)}
    wrap.append(canvas);items.add(item);byHost.set(host,item);if(obs)obs.observe(wrap);schedule()
   }catch{/* The untouched original stays visible. */}
@@ -385,12 +389,13 @@ function mount(host,wrap,image,id,scene){
 }
 function setEnabled(on){
  enabled=!!on;
- if(!enabled){if(raf){root.cancelAnimationFrame(raf);raf=0}for(const i of items){i.wrap.classList.remove('rig-ready');i.host.style.removeProperty('translate')}}
+ if(!enabled){if(raf){root.cancelAnimationFrame(raf);raf=0}for(const i of items){i.action=null;i.wrap.classList.remove('rig-ready');i.host.style.removeProperty('translate')}}
  else schedule()
 }
 function hold(host,on){const i=byHost.get(host);if(i){i.external=!!on;i.host.style.removeProperty('translate');if(!on)schedule()}}
+function gesture(host,kind,amount){const i=byHost.get(host);if(i){i.action=amount>0?{kind,amount:clamp(amount)}:null;if(enabled)schedule()}}
 function react(host){const i=byHost.get(host);if(i&&enabled){i.reactAt=performance.now();schedule()}}
 if('IntersectionObserver' in root)obs=new IntersectionObserver(entries=>{for(const e of entries)for(const i of items)if(i.wrap===e.target)i.visible=e.isIntersecting;schedule()},{rootMargin:'60px'});
 d.addEventListener('visibilitychange',()=>{if(d.hidden&&raf){root.cancelAnimationFrame(raf);raf=0}else schedule()});
-root.MarsiyasMotion={mount,clear,setEnabled,react,hold,has:id=>!!rigs[rigKey(id)]};
+root.MarsiyasMotion={mount,clear,setEnabled,react,hold,gesture,has:id=>!!rigs[rigKey(id)]};
 })(typeof window==='object'?window:null);
