@@ -1,19 +1,19 @@
 /* Marsiyas location 01: the quiet, rainy street.
    All coordinates use the real illustrated background, not the viewport.
    Moving rain has two depths; it never intercepts a reading interaction. */
-.scene[data-live-scene="rain-street"] .city-foreground-rain{
+.scene:is([data-live-scene="rain-street"],[data-live-scene="rain-home"]) .city-foreground-rain{
  position:absolute;inset:0;container-type:size;overflow:hidden;pointer-events:none;z-index:6;
 }
-.scene[data-live-scene="rain-street"] .city-foreground-rain .city-drop{
+.scene:is([data-live-scene="rain-street"],[data-live-scene="rain-home"]) .city-foreground-rain .city-drop{
  position:absolute;left:var(--x);top:-12%;width:1px;height:clamp(17px,6cqw,31px);
  background:linear-gradient(transparent,#e5edf5a6);opacity:.34;
  animation:city-rainfall var(--dur) linear infinite;animation-delay:var(--delay);
  will-change:transform;
 }
-.scene[data-live-scene="rain-street"] .city-world .city-drop.far{
+.scene:is([data-live-scene="rain-street"],[data-live-scene="rain-home"]) .city-world .city-drop.far{
  width:1px;height:clamp(12px,4cqw,22px);opacity:.29;
 }
-.scene[data-live-scene="rain-street"] .city-rain-ring{
+.scene:is([data-live-scene="rain-street"],[data-live-scene="rain-home"]) .city-rain-ring{
  width:calc(var(--ring-size,7%) * .63);border-color:#dcebf28c;
  animation:city-quiet-ripple 5.7s ease-out infinite;animation-delay:var(--delay);
 }
@@ -22,7 +22,7 @@
  23%{opacity:.65}
  64%,100%{opacity:0;transform:translate(-50%,-50%) scale(1)}
 }
-html:not(.no-motion) .scene[data-live-scene="rain-street"] .city-leaf{
+html:not(.no-motion) .scene:is([data-live-scene="rain-street"],[data-live-scene="rain-home"]) .city-leaf{
  width:1.65%;animation:city-leaf-drift 13s ease-in-out infinite!important;
  animation-delay:calc(var(--delay) * 2.7)!important;
 }

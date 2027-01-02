@@ -29,7 +29,7 @@ function trimAssetCache(keep,limit=8*1024*1024){
 function currentHash(){const h=location.hash.slice(1);if(h==='chat/0')return 'chat';return /^[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(h)?h:(prog===0?'start':prog===12?'finale':'island')}
 function navigation(path){const group=path.split('/')[0],active=group==='reading'||group==='stage'?'reading':group==='chat'?'chat':['cottage','cottage-outside','journal','letter','treasures','music','finale','keepsake'].includes(group)?'cottage':'island';nav.innerHTML=[['island','⌂','Острів'],['reading','▤','Читання'],['cottage','✿','Будиночок'],['chat','◔','Розмови']].map(([id,icon,label])=>'<a href="#'+id+'" '+(active===id?'class="active" aria-current="page"':'')+'><span class="glyph" aria-hidden="true">'+icon+'</span>'+label+'</a>').join('');nav.hidden=false}
 // Motion is decorative by default. Only content, characters and destinations are actionable.
-const detailPulses=new Set(['rain-street:shelter','class:board','class:map','class:compass','forest:leaf','icecream:vanilla','icecream:berry','icecream:pistachio','station:phone']);
+const detailPulses=new Set(['rain-street:shelter','rain-home-inside:bed','class:board','class:map','class:compass','forest:leaf','icecream:vanilla','icecream:berry','icecream:pistachio','station:phone']);
 const isDetailPulse=(id,h)=>h.kind==='pulse'&&detailPulses.has(id+':'+h.id);
 function decorativeSprite(el,map=false){
  if(!map&&!el.querySelector('.sprite-art')){el.remove();return}
@@ -87,6 +87,29 @@ function refineRainCity(){
  scene.querySelectorAll('.city-leaf').forEach((leaf,i)=>{if(i%3!==0)leaf.remove()});
  scene.querySelector('.city-touch-ripples')?.remove();
  const note=scene.querySelector('.city-note');if(note)note.hidden=true;
+}
+function refineRainHome(){
+ const outside=app.querySelector('[data-live-scene="rain-home"]');
+ if(outside){
+  outside.classList.remove('ambient-cycle-homeripple','ambient-cycle-petals','ambient-cycle-porchsteam');
+  const front=document.createElement('div');front.className='city-foreground-rain';front.setAttribute('aria-hidden','true');
+  for(const drop of outside.querySelectorAll('.city-drop.near'))front.append(drop);
+  outside.append(front);
+  outside.querySelectorAll('.city-leaf').forEach((leaf,i)=>{if(i%3!==0)leaf.remove()});
+  outside.querySelector('.home-touch-fx')?.remove();
+ }
+ const inside=app.querySelector('[data-live-scene="rain-home-inside"]');
+ if(inside){
+  inside.classList.remove('ambient-cycle-paw','ambient-cycle-teasteam');
+  inside.querySelector('.inside-paw-fx')?.remove();
+  const light=document.createElement('i');light.className='home-floor-lamp-reflection';light.setAttribute('aria-hidden','true');
+  inside.querySelector('.inside-world')?.append(light);
+  const bg=inside.querySelector('.bg');
+  if(bg&&inside.querySelector('.hotpoint.actor[data-hot="calliope"]')){
+   const rim=document.createElement('img');rim.className='home-bed-front';rim.alt='';rim.setAttribute('aria-hidden','true');rim.src=bg.src;
+   inside.append(rim);
+  }
+ }
 }
 function ambient(){const id=app.querySelector('[data-live-scene]')?.dataset.liveScene,theme=conf.scene?.[id]?.theme||(prog<2?'rain':'garden'),quiet=['inside','office'].includes(theme),rain=theme==='rain',target=$('world-ambient');target.innerHTML=quiet?'':Array.from({length:10},(_,i)=>'<i class="world-speck '+(rain?'rainy':'')+'" style="--px:'+((i*19+7)%100)+'%;--py:'+((i*29+10)%98)+'%;--delay:-'+(i*1.3)+'s"></i>').join('');target.classList.remove('city-rain-off')}
 function syncMotion(){if(typeof window!=='undefined'){window.MarsiyasMotion?.setEnabled(motion);window.MarsiyasActions?.setEnabled(motion)}document.documentElement.classList.toggle('no-motion',!motion);app.querySelectorAll('[data-act="motion"]').forEach(el=>{el.setAttribute('aria-pressed',String(motion));el.setAttribute('aria-label',motion?'Призупинити всі анімації':'Відновити всі анімації');if(el.tagName==='BUTTON')el.textContent=motion?'❚❚ Пауза':'▶ Оживити'})}
@@ -159,7 +182,7 @@ async function render({scroll=true}={}){
  const extras=motionIds(ids,page.html),keep=new Set([...ids,...extras]);
  app.innerHTML=page.html.replace(/src="__MS2_ART_([a-z0-9-]+)__"/g,(_,id)=>'data-art-id="'+id+'" src="'+(assetCache.get(id)||'')+'"').replace(/__MS2_ART_([a-z0-9-]+)__/g,(_,id)=>assetCache.get(id)||'').replaceAll('__MS2_LETTER__','');
  if(prog>=2){$('brand-img').src=assetCache.get('cornflower');$('brand-img').hidden=false}
- navigation(path);simplifyScene();refineRainCity();ambient();syncMotion();const heading=app.querySelector('h1');document.title=(heading?.textContent||'Марсіяс')+' · Reading Club';
+ navigation(path);simplifyScene();refineRainCity();refineRainHome();ambient();syncMotion();const heading=app.querySelector('h1');document.title=(heading?.textContent||'Марсіяс')+' · Reading Club';
  trimAssetCache(keep);
  // Optional assets must not delay normal navigation, content or hydration.
  // A stale request must never mount animation on a newer scene.
@@ -181,9 +204,9 @@ async function bootstrap(){
  }catch(e){gatePage('Сезон тимчасово недоступний','Спробуй оновити сторінку. Твої дані залишаються у клубі.');console.warn('MS2 boot',e?.code||'')}
 }
 function pulse(el,cls,ms=2400){if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),ms)}
-function feedback(id,t){const x=app.querySelector('[data-live-feedback="'+CSS.escape(id)+'"]');if(x)x.textContent=t;const y=app.querySelector('[data-live-scene="'+CSS.escape(id)+'"] .city-note');if(y){if(id==='rain-street'){y.hidden=true;return}y.hidden=false;y.textContent=t}}
+function feedback(id,t){const x=app.querySelector('[data-live-feedback="'+CSS.escape(id)+'"]');if(x)x.textContent=t;const y=app.querySelector('[data-live-scene="'+CSS.escape(id)+'"] .city-note');if(y){if(['rain-street','rain-home','rain-home-inside'].includes(id)){y.hidden=true;return}y.hidden=false;y.textContent=t}}
 function sceneActionButton(id,hot){const label=typeof window!=='undefined'&&window.MarsiyasActions?.label(id,hot);return label?'<button class="btn block" data-act="scene-action" data-live="'+esc(id)+'" data-hot="'+esc(hot)+'">'+esc(motion?label:'Увімкнути анімації: '+label.toLowerCase())+' →</button>':''}
-function liveHot(el){const id=el.dataset.live,h=conf.scene?.[id]?.hot.find(x=>x.id===el.dataset.hot);if(!h)return;const scene=app.querySelector('[data-live-scene="'+CSS.escape(id)+'"]');if(h.kind==='link')location.hash=h.to;else if(h.kind==='scroll')$(h.to)?.scrollIntoView({behavior:motion?'smooth':'auto'});else if(isDetailPulse(id,h)){pulse(scene,'pulsing-'+h.channel);pulse(scene?.querySelector('[data-hot="'+CSS.escape(h.id)+'"]'),'burst');dialog(h.label,'<p>'+esc(h.text||'')+'</p>'+(id==='rain-street'&&h.id==='shelter'?'<p class="small">Придивися до контрасту холодної вулиці й теплого світла у вікнах. Який настрій створює це місто?</p>':''))}else if(h.kind==='actor'){window.MarsiyasMotion?.react(el);pulse(scene?.querySelector('[data-hot="'+CSS.escape(h.id)+'"]'),'reacting',800);const msg=h.actor?.text||h.label;feedback(id,msg);dialog(h.actor?.name||h.label,actorPortrait(h.art,h.label)+'<p>'+esc(msg)+'</p>'+sceneActionButton(id,h.id)+(h.profileLink?'<a class="btn block" href="#character/'+esc(h.profile)+'" data-act="close">До профілю →</a>':''))}else if(h.kind==='inspect'){feedback(id,'Відкрито: '+h.label);dialog(h.label,img(h.art,h.label)+'<p>'+esc(h.text||'')+'</p>'+sceneActionButton(id,h.id)+(h.to?'<a class="btn block" href="#'+esc(h.to)+'" data-act="close">'+esc(h.action||'Відкрити матеріал →')+'</a>':''))}}
+function liveHot(el){const id=el.dataset.live,h=conf.scene?.[id]?.hot.find(x=>x.id===el.dataset.hot);if(!h)return;const scene=app.querySelector('[data-live-scene="'+CSS.escape(id)+'"]');if(h.kind==='link')location.hash=h.to;else if(h.kind==='scroll')$(h.to)?.scrollIntoView({behavior:motion?'smooth':'auto'});else if(id==='rain-home-inside'&&h.id==='bed'){dialog(h.label,'<p>Калліопа має затишне місце для відпочинку. Поспостерігай, як вона вмоститься в лежанці.</p>'+sceneActionButton(id,'calliope'))}else if(isDetailPulse(id,h)){pulse(scene,'pulsing-'+h.channel);pulse(scene?.querySelector('[data-hot="'+CSS.escape(h.id)+'"]'),'burst');dialog(h.label,'<p>'+esc(h.text||'')+'</p>'+(id==='rain-street'&&h.id==='shelter'?'<p class="small">Придивися до контрасту холодної вулиці й теплого світла у вікнах. Який настрій створює це місто?</p>':''))}else if(h.kind==='actor'){window.MarsiyasMotion?.react(el);pulse(scene?.querySelector('[data-hot="'+CSS.escape(h.id)+'"]'),'reacting',800);const msg=h.actor?.text||h.label;feedback(id,msg);dialog(h.actor?.name||h.label,actorPortrait(h.art,h.label)+'<p>'+esc(msg)+'</p>'+sceneActionButton(id,h.id)+(h.profileLink?'<a class="btn block" href="#character/'+esc(h.profile)+'" data-act="close">До профілю →</a>':''))}else if(h.kind==='inspect'){feedback(id,'Відкрито: '+h.label);dialog(h.label,img(h.art,h.label)+'<p>'+esc(h.text||'')+'</p>'+sceneActionButton(id,h.id)+(h.to?'<a class="btn block" href="#'+esc(h.to)+'" data-act="close">'+esc(h.action||'Відкрити матеріал →')+'</a>':''))}}
 async function runAction(el){const a=el.dataset.act,n=Number(el.dataset.n);if(a==='close'){close();return}if(a==='retry'){await render();return}
  if(a==='join'&&!loaded&&uid){const r=await table('memberships').insert({user_id:uid,season_id:SEASON});if(r.error&&r.error.code!=='23505')throw r.error;await checkProgress();loaded=true;location.hash='start';await render();return}
  if(!loaded||!uid)return;

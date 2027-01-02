@@ -6,7 +6,7 @@ const paths={
  'rain-street':{linus:[52,89]},
  'station':{linus:[38,89],calliope:[60,93]},
  'house':{linus:[42,90],arthur:[55,82],calliope:[60,95]},
- 'rain-home-inside':{calliope:[76,81]},
+ 'rain-home-inside':{calliope:[79,76]},
  'cottage-interior':{calliope:[73,87]},
  'entrance':{arthur:[66,87],calliope:[58,93]},
  'living':{calliope:[59,95]},
@@ -23,7 +23,18 @@ const walk=(p)=>({type:'walk',p}), wait=(ms)=>({type:'wait',ms});
  // three-quarter and profile views acting as the turning keyframes.
 const cityTurn=(frames,ms=430)=>({type:'pose',frames,ms});
 const cityStand=(frame,ms=2200)=>cityTurn([frame],ms);
-function plan(scene,id,origin,prop){
+const hop=(p,dir)=>({type:'hop',p,dir,ms:580});
+const quietScene=scene=>scene==='rain-street'||scene==='rain-home-inside';
+function plan(scene,id,origin,prop,poses=true){
+ // Home: walk to the bed, climb over the rim, wash/rest, then leave.
+ // For an unavailable pose atlas the cat simply walks along the floor.
+ if(scene==='rain-home-inside'&&id==='calliope')return poses?[
+  cityTurn([[0,1],[1,1],[2,1]],430),walk([79,76]),
+  hop([89,70.4],1),cityTurn([[2,1],[4,1]],650),cityStand([4,1],1400),
+  cityTurn([[4,1],[5,1]],700),cityStand([5,1],7700),
+  cityTurn([[5,1],[6,1],[3,1],[2,-1]],1150),
+  hop([79,76],-1),walk(origin),cityTurn([[2,-1],[1,1],[0,1]],500)
+ ]:[walk([76,81]),wait(800),walk(origin)];
  if(scene==='rain-street'&&id==='linus')return [
   cityTurn([[0,1],[1,1],[2,1]]),walk([52,89]),
   cityTurn([[2,1],[1,1]]),cityStand([1,1],2250),
@@ -50,7 +61,7 @@ function position(el,p,w){
 function reset(el){if(!el)return;for(const n of ['left','top','width','translate'])el.style.removeProperty(n)}
 function resetActive(){
  if(!active)return;
- const e=active.e;e.host.classList.remove('action-walking','action-active','action-posing');e.layer.style.removeProperty('transform');if(e.pose)e.pose.style.removeProperty('transform');
+ const e=active.e;e.host.classList.remove('action-walking','action-active','action-posing','action-resting','action-hopping','action-sleeping');e.layer.style.removeProperty('transform');if(e.pose)e.pose.style.removeProperty('transform');
  reset(e.host);root.MarsiyasMotion?.hold(e.host,false);
  if(active.prop){reset(active.prop);active.prop.classList.remove('action-carried')}
  active=null;
@@ -65,7 +76,7 @@ function schedule(){
  clearTimeout(timer);timer=root.setTimeout(()=>{if(!enabled||active||d.hidden){schedule();return}
   const modal=d.getElementById('overlay');const usable=entries.filter(e=>e.ready&&paths[e.scene]?.[e.id]&&e.host.isConnected&&visible(e.el));
   if(modal&&!modal.hidden||!usable.length){schedule();return;}
-  start(usable[lastAuto++%usable.length],null);}, entries.some(e=>e.scene==='rain-street')?(cityWalked?22000+Math.random()*10000:8500+Math.random()*3500):5000+Math.random()*2800);
+  start(usable[lastAuto++%usable.length],null);}, entries.some(e=>quietScene(e.scene))?(cityWalked?22000+Math.random()*10000:8500+Math.random()*3500):5000+Math.random()*2800);
 }
 function visible(el){const r=el.getBoundingClientRect();return r.height>0&&r.width>0&&r.bottom>80&&r.top<root.innerHeight-80}
 function mount(app,cache){
@@ -80,10 +91,12 @@ function mount(app,cache){
    if(![...base,w].every(Number.isFinite))continue;
    const layer=d.createElement('span');layer.className='action-walk-art';layer.setAttribute('aria-hidden','true');
    layer.style.backgroundImage='url("'+src+'")';wrap.append(layer);
-   const e={el,scene,host,id,base,w,layer,ready:false,pose:null,poseReady:false};entries.push(e);
-   if(scene==='rain-street'&&id==='linus'&&cache.has('motion-linus')){
-    const pose=d.createElement('span');pose.className='action-pose-art';pose.setAttribute('aria-hidden','true');pose.style.backgroundImage='url("'+cache.get('motion-linus')+'")';wrap.append(pose);e.pose=pose;
-    const portrait=new Image();portrait.onload=()=>{if(token===epoch&&host.isConnected)e.poseReady=true};portrait.src=cache.get('motion-linus');
+   const e={el,scene,host,id,base,w,layer,ready:false,pose:null,poseReady:false,poseCount:3};entries.push(e);
+   const poseId=scene==='rain-street'&&id==='linus'?'motion-linus':scene==='rain-home-inside'&&id==='calliope'?'motion-calliope':'';
+   if(poseId&&cache.has(poseId)){
+    e.poseCount=id==='calliope'?7:3;
+    const pose=d.createElement('span');pose.className='action-pose-art';pose.setAttribute('aria-hidden','true');pose.style.backgroundImage='url("'+cache.get(poseId)+'")';pose.style.backgroundSize=(e.poseCount*100)+'% 100%';wrap.append(pose);e.pose=pose;
+    const portrait=new Image();portrait.onload=()=>{if(token===epoch&&host.isConnected)e.poseReady=true};portrait.src=cache.get(poseId);
    }
    const pre=new Image();pre.onload=()=>{if(token===epoch&&host.isConnected)e.ready=true};pre.src=src;
   }
@@ -91,12 +104,12 @@ function mount(app,cache){
  schedule()
 }
 function find(scene,id){return entries.find(e=>e.scene===scene&&e.id===(id==='suitcase'?'linus':id)&&e.ready)}
-function label(scene,id){if(!find(scene,id))return '';if(id==='suitcase')return scene==='station'?'Підняти валізу й пройтися':'';return paths[scene]?.[id]?(scene==='rain-street'?'Пройтися дощовою вулицею':'Прогулятися'):''}
+function label(scene,id){if(!find(scene,id))return '';if(id==='suitcase')return scene==='station'?'Підняти валізу й пройтися':'';return paths[scene]?.[id]?(scene==='rain-street'?'Пройтися дощовою вулицею':scene==='rain-home-inside'?'Поспостерігати за Калліопою':'Прогулятися'):''}
 function start(e,prop){
  if(!enabled||active||!e?.ready||!e.host.isConnected)return false;
- const route=plan(e.scene,prop?'suitcase':e.id,e.base,prop);
+ const route=plan(e.scene,prop?'suitcase':e.id,e.base,prop,e.poseReady);
  if(!route.length)return false;
- clearTimeout(timer);if(e.scene==='rain-street')cityWalked=true;
+ clearTimeout(timer);if(quietScene(e.scene))cityWalked=true;
  root.MarsiyasMotion?.hold(e.host,true);
  e.host.classList.add('action-active');
  active={e,route,index:0,from:e.base.slice(),p:e.base.slice(),traveled:0,dir:1,prop,propBase:prop?origin(prop):null,propW:prop?css(prop,'--hs'):0,carry:0,start:performance.now(),duration:0};
@@ -135,17 +148,24 @@ function tick(now){
   const f=frameAt(a.traveled+distance(a.from,a.p),e.w*(e.scene==='rain-street'?.78:1));
   e.layer.style.backgroundPositionX=(f*100/7)+'%';
   e.layer.style.transform='scaleX('+a.dir+')';
-  e.host.classList.remove('action-posing');e.host.classList.add('action-walking');
+  e.host.classList.remove('action-posing','action-hopping','action-sleeping');e.host.classList.add('action-walking');
  }else{
   e.host.classList.remove('action-walking');
-  if(seg.type==='pose'&&e.poseReady){
+  if(seg.type==='hop'&&e.poseReady){
+   a.p=[mix(a.from[0],seg.p[0],t),mix(a.from[1],seg.p[1],t)];
+   e.pose.style.backgroundPositionX=(2*100/(e.poseCount-1))+'%';e.pose.style.transform='scaleX('+seg.dir+')';
+   e.host.classList.remove('action-sleeping');e.host.classList.add('action-posing','action-hopping');
+  }else if(seg.type==='pose'&&e.poseReady){
    const [frame,dir]=seg.frames[Math.min(seg.frames.length-1,Math.floor(t*seg.frames.length))];
-   e.pose.style.backgroundPositionX=(frame*50)+'%';e.pose.style.transform='scaleX('+dir+')';
-   e.host.classList.add('action-posing');
-  }else e.host.classList.remove('action-posing');
+   e.pose.style.backgroundPositionX=(frame*100/(e.poseCount-1))+'%';e.pose.style.transform='scaleX('+dir+')';
+   e.host.classList.add('action-posing');e.host.classList.remove('action-hopping');e.host.classList.toggle('action-sleeping',e.scene==='rain-home-inside'&&frame===5);
+  }else e.host.classList.remove('action-posing','action-hopping','action-sleeping');
   if(seg.type==='lift')a.carry=t;else if(seg.type==='lower')a.carry=1-t;
  }
- const w=e.w*depth(e.base[1],a.p[1]);position(e.host,a.p,w);
+ const w=e.w*depth(e.base[1],a.p[1]);
+ const lift=seg.type==='hop'?Math.sin(Math.PI*t)*2.8:0;
+ if(e.scene==='rain-home-inside')e.host.classList.toggle('action-resting',a.p[0]>83&&a.p[1]<73.8);
+ position(e.host,[a.p[0],a.p[1]-lift],w);
  if(a.prop){
   const hand=carriedPos(a,w);
   a.prop.classList.toggle('action-carried',a.carry>0);

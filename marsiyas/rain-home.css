@@ -1,0 +1,73 @@
+/* Location 02 — a rainy exterior and a sheltered, warm interior. */
+.scene[data-live-scene="rain-home"] .home-roof-drop{
+ width:1px;height:2.2cqw;animation:home-roof-quiet 5.4s linear infinite;
+ animation-delay:calc(var(--delay) * 2.4);
+}
+@keyframes home-roof-quiet{
+ 0%,52%{opacity:0;transform:translateY(0)}
+ 56%{opacity:.7}80%,100%{opacity:0;transform:translateY(10cqh)}
+}
+.scene[data-live-scene="rain-home"] .home-flower-drop{
+ width:2px;height:3px;animation:home-flower-quiet 7.3s ease-in infinite;
+ animation-delay:calc(var(--delay) * 4.2);opacity:0;box-shadow:0 0 1px #e8f5ed99
+}
+@keyframes home-flower-quiet{
+ 0%,48%{transform:translate(0,0);opacity:0}
+ 56%{opacity:.65}72%,100%{transform:translate(var(--drift),3.4cqw);opacity:0}
+}
+.scene[data-live-scene="rain-home"] :is(.home-window-glow,.home-porch-halo,.home-path-glow),
+.scene[data-live-scene="rain-home-inside"] :is(.inside-ceiling-halo,.inside-floor-glow,.inside-table-halo,.inside-desk-glow){
+ animation:home-quiet-glow 12s ease-in-out infinite;animation-delay:-2s
+}
+@keyframes home-quiet-glow{0%,100%{opacity:.63}50%{opacity:.9}}
+/* Falling drops are confined to the glass. The mask keeps the wooden
+   muntins in front of the water; the left pane stops above the lamp. */
+.scene[data-live-scene="rain-home-inside"] .inside-rain-pane{
+ -webkit-mask-image:linear-gradient(to bottom,#000 0 18%,transparent 18% 22%,#000 22% 45%,transparent 45% 49%,#000 49% 72%,transparent 72% 76%,#000 76% 100%),linear-gradient(to right,#000 0 56%,transparent 56% 61%,#000 61% 100%);
+ mask-image:linear-gradient(to bottom,#000 0 18%,transparent 18% 22%,#000 22% 45%,transparent 45% 49%,#000 49% 72%,transparent 72% 76%,#000 76% 100%),linear-gradient(to right,#000 0 56%,transparent 56% 61%,#000 61% 100%);
+ -webkit-mask-composite:source-in;mask-composite:intersect
+}
+.scene[data-live-scene="rain-home-inside"] .inside-rain-pane.pane-left{
+ clip-path:polygon(0 0,100% 0,100% 100%,70% 100%,70% 68%,0 68%)
+}
+.scene[data-live-scene="rain-home-inside"] .inside-drop{
+ height:clamp(7px,3.5cqw,18px);opacity:.46;animation:home-glass-drift calc(var(--dur) * 1.55) linear infinite;animation-delay:calc(var(--delay) * 1.65);
+}
+@keyframes home-glass-drift{
+ 0%{top:-8%;opacity:0}12%{opacity:.68}85%{opacity:.28}100%{top:105%;opacity:0}
+}
+.scene[data-live-scene="rain-home-inside"] .home-floor-lamp-reflection{
+ position:absolute;left:9%;top:66%;width:30%;height:22%;pointer-events:none;
+ background:radial-gradient(ellipse,#f6c77d37,transparent 68%);mix-blend-mode:screen;
+ animation:home-quiet-glow 12s ease-in-out infinite;animation-delay:-5s
+}
+/* Thin steam gently curls upward from the cup on the porch or side table. */
+.scene:is([data-live-scene="rain-home"],[data-live-scene="rain-home-inside"]) .home-steam-wisp{
+ width:2.4%;height:5%;background:none;border-right:1.2px solid #fff1d8a1;
+ border-top:1px solid #fff1d82a;border-radius:48% 57% 44% 50%;filter:blur(.55px);
+ animation:home-quiet-steam 6.5s ease-out infinite;animation-delay:calc(var(--delay) * 6 - 2s)
+}
+@keyframes home-quiet-steam{
+ 0%,10%{opacity:0;transform:translate(-50%,0) scale(.3)}
+ 25%{opacity:.48}
+ 58%{opacity:.24;transform:translate(-30%,-80%) rotate(12deg) scale(.85)}
+ 88%,100%{opacity:0;transform:translate(-88%,-150%) rotate(-12deg) scale(1.25)}
+}
+/* The front of the painted basket is a real foreground occlusion layer,
+   cropped from the exact same backdrop. No additional illustration or
+   duplicate fetch is needed; the cat rests behind its rim. */
+.scene[data-live-scene="rain-home-inside"] .home-bed-front{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;z-index:5;
+ clip-path:polygon(79.6% 68.2%,80.5% 70%,84% 71.5%,89% 72.15%,95% 72.4%,100% 71.9%,100% 68.2%,98% 68.65%,94% 69.7%,89% 69.95%,84% 69.55%,81.8% 68.7%)
+}
+.scene[data-live-scene="rain-home-inside"] .hotpoint[data-hot="bed"]{--hx:76.8%!important;--hy:69.5%!important;z-index:6}
+.scene[data-live-scene="rain-home-inside"] .hotpoint[data-hot="calliope"]:is(.action-resting,.action-hopping)::after{opacity:0}
+.scene[data-live-scene="rain-home-inside"] .hotpoint[data-hot="calliope"].action-resting .hot-badge{opacity:0}
+.scene[data-live-scene="rain-home-inside"] .hotpoint[data-hot="calliope"].action-resting{filter:saturate(.87) brightness(1.03) drop-shadow(1px 1px 2px #1e161c55)}
+.scene:is([data-live-scene="rain-home"],[data-live-scene="rain-home-inside"]) .city-note{display:none}
+.no-motion .scene:is([data-live-scene="rain-home"],[data-live-scene="rain-home-inside"]) .home-steam-wisp{opacity:0!important}
+
+.scene[data-live-scene="rain-home-inside"] .action-sleeping .action-pose-art{
+ transform-origin:50% 94%;animation:home-cat-sleep-breath 3.8s ease-in-out infinite;
+}
+@keyframes home-cat-sleep-breath{0%,100%{scale:1 1}50%{scale:1 1.026}}
