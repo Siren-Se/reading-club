@@ -5,7 +5,7 @@
 const paths={
  'rain-street':{linus:[52,89]},
  'office':{linus:[52,83]},
- 'station':{linus:[38,89],calliope:[60,93]},
+ 'station':{linus:[43,79],calliope:[64,88]},
  'house':{linus:[42,90],arthur:[55,82],calliope:[60,95]},
  'rain-home-inside':{calliope:[79,76]},
  'cottage-interior':{calliope:[73,87]},
@@ -43,7 +43,7 @@ function plan(scene,id,origin,prop,poses=true){
   walk(origin),cityTurn([[2,-1],[1,-1],[0,1]],500)
  ];
  if(scene==='station'&&id==='suitcase'&&prop)return [
-  walk([37,92]),{type:'lift',ms:550},wait(400),walk([28,91]),wait(470),walk([37,92]),{type:'lower',ms:550},wait(250),walk(origin)
+  walk([38,87]),{type:'lift',ms:550},wait(400),walk([29,88]),wait(470),walk([38,87]),{type:'lower',ms:550},wait(250),walk(origin)
  ];
  const dest=paths[scene]?.[id];return dest?[walk(dest),wait(650),walk(origin)]:[];
 }
