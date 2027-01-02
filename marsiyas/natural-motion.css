@@ -53,3 +53,28 @@ html:not(.no-motion) .scene .forest-swirl-leaf{width:3.2%!important}
 html.no-motion :is(.natural-motion-art,.natural-motion-art>i,.expression-sheet){animation:none!important;transform:none!important}
 html.no-motion .natural-motion-art>i,.no-motion .expression-sheet{background-position-x:0}
 @media(prefers-reduced-motion:reduce){html:not(.no-motion) :is(.natural-motion-art,.natural-motion-art>i,.expression-sheet){animation:none!important}}
+
+/* Continuously skinned character rigs; the original art keeps layout geometry
+   and remains the exact still frame when motion is disabled. */
+.natural-actor>.rig-canvas{
+ position:absolute;top:-7.471264%;left:-7.471264%;
+ width:114.942528%;height:114.942528%;display:block;pointer-events:none;
+ opacity:0;animation:none!important;transform:none!important
+}
+.natural-actor.rig-ready>.rig-canvas{opacity:1}
+.natural-actor.rig-ready>.natural-original{opacity:0}
+.no-motion .natural-actor>.rig-canvas{opacity:0!important}
+.no-motion .natural-actor>.natural-original{opacity:1!important}
+.actor-expression{position:relative}
+.expression-blend{position:absolute;inset:0;background-size:300% 100%;background-repeat:no-repeat;opacity:0;animation:portrait-dissolve 12s linear infinite}
+.expression-0{animation-delay:0s;opacity:1}
+.expression-1{animation-delay:-8s}
+.expression-2{animation-delay:-4s}
+@keyframes portrait-dissolve{0%,100%{opacity:1}28%{opacity:1}36%{opacity:0}92%{opacity:0}}
+.no-motion .expression-blend{animation:none!important;opacity:0!important}
+.no-motion .expression-0{opacity:1!important}
+@media(prefers-reduced-motion:reduce){.expression-blend{animation:none!important;opacity:0}.expression-0{opacity:1}}
+.actor-poses{margin:6px 0 15px;border:1px solid #a1bcb3;border-radius:12px;padding:10px 12px;background:#edf4eb}
+.actor-poses>summary{cursor:pointer;color:#244956;font-weight:600}
+.actor-pose-strip{display:flex;align-items:flex-end;gap:8px;overflow:auto;padding:12px 1px 1px;scroll-snap-type:x proximity}
+.actor-pose-strip>span{display:block;flex:0 0 31%;max-width:110px;background-repeat:no-repeat;scroll-snap-align:start;min-width:60px}

@@ -7,10 +7,10 @@ let motion=!matchMedia('(prefers-reduced-motion: reduce)').matches,mapChoice='',
 const actorMotions={"char-linus":{"sheet":"motion-linus","frames":3,"emotion":"emotion-linus","portraits":3,"w":234,"h":350},"char-arthur":{"sheet":"motion-arthur","frames":3,"emotion":"emotion-arthur","portraits":3,"w":234,"h":350},"char-zoe":{"sheet":"motion-zoe","frames":3,"emotion":"emotion-zoe","portraits":3,"w":234,"h":350},"char-talia":{"sheet":"motion-talia","frames":3,"emotion":"emotion-talia","portraits":3,"w":234,"h":350},"char-theodore":{"sheet":"motion-theodore","frames":4,"emotion":"emotion-theodore","portraits":3,"w":350,"h":234},"char-phee":{"sheet":"motion-phee","frames":3,"emotion":"emotion-phee","portraits":3,"w":234,"h":350},"char-sal":{"sheet":"motion-sal","frames":3,"emotion":"emotion-sal","portraits":3,"w":234,"h":350},"char-chauncey":{"sheet":"motion-chauncey","frames":5,"emotion":"emotion-chauncey","portraits":3,"w":290,"h":350},"char-lucy":{"sheet":"motion-lucy","frames":3,"emotion":"emotion-lucy","portraits":3,"w":234,"h":350},"char-calliope":{"sheet":"motion-calliope","frames":7,"emotion":"emotion-calliope","portraits":3,"w":350,"h":320}};
 const err=r=>{if(r.error)throw r.error;return r.data}, table=name=>db.from(name), alive=rev=>rev===revision&&uid&&user?.id===uid;
 function status(m){$('toast').hidden=false;$('toast').textContent=m;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4000)}
-function clearPrivate(){revision++;uid=null;user=null;profile=null;prog=-1;sealed=false;conf={};assetCache.clear();app.style?.removeProperty("--leaf-art");chatData=[];loaded=false;clearInterval(refreshTimer);nav.replaceChildren();nav.hidden=true;$('brand-img').hidden=true;close();app.replaceChildren();$('world-ambient').replaceChildren()}
+function clearPrivate(){window.MarsiyasMotion?.clear();revision++;uid=null;user=null;profile=null;prog=-1;sealed=false;conf={};assetCache.clear();app.style?.removeProperty("--leaf-art");chatData=[];loaded=false;clearInterval(refreshTimer);nav.replaceChildren();nav.hidden=true;$('brand-img').hidden=true;close();app.replaceChildren();$('world-ambient').replaceChildren()}
 function gatePage(title,msg,link='../#seasons',label='До клубу'){app.innerHTML='<div class="narrow"><section class="card"><h1>'+esc(title)+'</h1><p>'+esc(msg)+'</p><a class="btn block" href="'+esc(link)+'">'+esc(label)+'</a></section></div>';app.setAttribute('aria-busy','false');nav.hidden=true}
 function dialog(title,content){focusBack=document.activeElement;$('dialog').innerHTML='<div class="row spread"><h2 id="dialog-title">'+esc(title)+'</h2><button class="secondary" data-act="close" aria-label="Закрити">×</button></div>'+content;$('overlay').hidden=false;$('dialog').querySelector('button')?.focus()}
-function close(){$('overlay').hidden=true;$('dialog').replaceChildren();if(focusBack?.isConnected)focusBack.focus();focusBack=null}
+function close(){$('overlay').hidden=true;$('dialog').replaceChildren();if(focusBack?.isConnected){focusBack.focus();window.MarsiyasMotion?.react(focusBack.closest?.('.hotpoint.actor')||focusBack)}focusBack=null}
 function img(id,alt=''){const src=assetCache.get(id);return src?'<img style="width:min(170px,100%);max-height:220px;object-fit:contain" src="'+src+'" alt="'+esc(alt)+'">':''}
 async function checkProgress(){const r=err(await db.rpc('rc_ms2_status'));if(!Number.isInteger(r?.progress)||r.progress<0||r.progress>12)throw Error('access');prog=r.progress;sealed=r.sealed===true}
 async function loadAssets(ids,rev,strict=true){
@@ -71,7 +71,7 @@ function simplifyScene(){
  }
 }
 function ambient(){const id=app.querySelector('[data-live-scene]')?.dataset.liveScene,theme=conf.scene?.[id]?.theme||(prog<2?'rain':'garden'),quiet=['inside','office'].includes(theme),rain=theme==='rain',target=$('world-ambient');target.innerHTML=quiet?'':Array.from({length:10},(_,i)=>'<i class="world-speck '+(rain?'rainy':'')+'" style="--px:'+((i*19+7)%100)+'%;--py:'+((i*29+10)%98)+'%;--delay:-'+(i*1.3)+'s"></i>').join('');target.classList.remove('city-rain-off')}
-function syncMotion(){document.documentElement.classList.toggle('no-motion',!motion);app.querySelectorAll('[data-act="motion"]').forEach(el=>{el.setAttribute('aria-pressed',String(motion));el.setAttribute('aria-label',motion?'Призупинити всі анімації':'Відновити всі анімації');if(el.tagName==='BUTTON')el.textContent=motion?'❚❚ Пауза':'▶ Оживити'})}
+function syncMotion(){if(typeof window!=='undefined')window.MarsiyasMotion?.setEnabled(motion);document.documentElement.classList.toggle('no-motion',!motion);app.querySelectorAll('[data-act="motion"]').forEach(el=>{el.setAttribute('aria-pressed',String(motion));el.setAttribute('aria-label',motion?'Призупинити всі анімації':'Відновити всі анімації');if(el.tagName==='BUTTON')el.textContent=motion?'❚❚ Пауза':'▶ Оживити'})}
 // The motion art is optional and follows the original asset gate. Failed art
 // never blocks reading, discussion, or navigation.
 function motionIds(ids,html){
@@ -85,14 +85,16 @@ function mountSheet(wrapper,layer,src,count){
  const pre=new Image();pre.onload=()=>{if(wrapper.isConnected)wrapper.classList.add('motion-ready')};pre.src=src;
 }
 function enhanceMotion(){
+ window.MarsiyasMotion?.clear();
  const leaf=assetCache.get('ambient-leaf');if(app.style){if(leaf)app.style.setProperty('--leaf-art','url("'+leaf+'")');else app.style.removeProperty('--leaf-art')}
  const sprites=app.querySelectorAll('.hotpoint.actor img.sprite-art,.ambient-sprite img.sprite-art,.map-gull.ambient-sprite img,.map-butterfly.ambient-sprite img');
  for(const original of sprites){
-  const id=original.dataset.artId,actor=actorMotions[id],source=actor&&assetCache.get(actor.sheet),bird=id==='gull',butterfly=id==='butterfly';
-  if(!source&&!bird&&!butterfly)continue;
-  const host=original.parentElement,wrap=document.createElement('span');wrap.className='natural-motion-art '+(actor?'natural-actor':bird?'natural-gull':'natural-butterfly');
+  const id=original.dataset.artId,actor=actorMotions[id],source=actor&&assetCache.get(actor.sheet),bird=id==='gull',butterfly=id==='butterfly',rigged=window.MarsiyasMotion?.has(id);
+  if(!source&&!bird&&!butterfly&&!rigged)continue;
+  const host=original.parentElement,wrap=document.createElement('span');wrap.className='natural-motion-art '+((actor||rigged)?'natural-actor':bird?'natural-gull':'natural-butterfly');
   const map=host.classList.contains('map-live-button');if(map)wrap.classList.add('natural-map-art');
   original.replaceWith(wrap);wrap.append(original);original.className='natural-original';
+  if(rigged&&window.MarsiyasMotion.mount(host,wrap,original,id,host.closest('[data-live-scene]')?.dataset.liveScene)){continue}
   if(actor&&source){const layer=motionLayer(wrap,'pose-sheet');mountSheet(wrap,layer,source,actor.frames);layer.style.animationDelay=-(Number(actor.w)%7)/1.5+'s';continue}
   const x=parseFloat(host.style.getPropertyValue(map?'--mx':'--hx'))||50;
   if(bird){
@@ -109,7 +111,9 @@ function enhanceMotion(){
 function actorPortrait(id,alt){
  const item=actorMotions[id],src=item&&assetCache.get(item.emotion);
  if(!src)return img(id,alt);
- return '<div class="actor-expression" role="img" aria-label="'+esc(alt)+'"><span class="expression-sheet" style="background-image:url('+src+')"></span></div>';
+ const poses=assetCache.get(item.sheet);
+ const views=poses?'<details class="actor-poses"><summary>Пози та ракурси</summary><div class="actor-pose-strip" role="img" aria-label="Мальовані пози персонажа: '+esc(alt)+'">'+Array.from({length:item.frames},(_,i)=>'<span aria-hidden="true" style="aspect-ratio:'+item.w+'/'+item.h+';background-image:url('+poses+');background-size:'+(100*item.frames)+'% 100%;background-position:'+(100*i/(item.frames-1))+'% 50%"></span>').join('')+'</div></details>':'';
+ return '<div class="actor-expression" role="img" aria-label="'+esc(alt)+'">'+[0,1,2].map(i=>'<span class="expression-blend expression-'+i+'" aria-hidden="true" style="background-image:url('+src+');background-position:'+i*50+'% 50%"></span>').join('')+'</div>'+views;
 }
 function splitNote(s){const key='\n\nМісце або деталь:\n',i=String(s??'').lastIndexOf(key);return i<0?[String(s??''),'']:[s.slice(0,i),s.slice(i+key.length)]}
 const emotions=[null,'calm','tender','happy','sad','anxious','other','delighted','other'];
@@ -131,7 +135,7 @@ async function render({scroll=true}={}){
  try{
  const p=path==='island'&&mapChoice?'island@'+mapChoice:(['letter','start'].includes(path)&&sealed?path+'@sealed':path);
  const [pageResult,cfgResult]=await Promise.all([table('ms2_pages').select('html').eq('progress',prog).eq('path',p).maybeSingle(),table('ms2_config').select('content').eq('progress',prog).single()]);if(!alive(rev))return;const page=err(pageResult);conf=err(cfgResult).content;
- if(!page){app.innerHTML='<div class="narrow"><section class="card"><h1>Матеріал ще закрито</h1><p>Нові місця з’являться після відповідного етапу.</p><a class="btn block" href="#reading">До читання →</a></section></div>';navigation(path);return}
+ if(!page){window.MarsiyasMotion?.clear();app.innerHTML='<div class="narrow"><section class="card"><h1>Матеріал ще закрито</h1><p>Нові місця з’являться після відповідного етапу.</p><a class="btn block" href="#reading">До читання →</a></section></div>';navigation(path);return}
  const ids=[...page.html.matchAll(/__MS2_ART_([a-z0-9-]+)__/g)].map(m=>m[1]);if(prog>=2)ids.push('cornflower');
  await loadAssets(ids,rev);if(!alive(rev))return;
  const extras=motionIds(ids,page.html);if(extras.length)await loadAssets(extras,rev,false).catch(()=>{});if(!alive(rev))return;
@@ -140,7 +144,7 @@ async function render({scroll=true}={}){
  navigation(path);simplifyScene();enhanceMotion();ambient();syncMotion();document.title=(app.querySelector('h1')?.textContent||'Марсіяс')+' · Reading Club';
  await hydrate(path,rev);if(!alive(rev))return;
  if(scroll){window.scrollTo({top:0,behavior:'instant'});app.focus({preventScroll:true})}
- }catch(e){if(alive(rev)){app.innerHTML='<section class="card narrow"><h1>Не вдалося відкрити сторінку</h1><p>Перевір з’єднання та повтори спробу.</p><button class="btn block" data-act="retry">Повторити</button><a class="secondary block" href="../#seasons">До клубу</a></section>';console.warn('MS2 page unavailable',e?.code||'')}}finally{if(alive(rev))app.setAttribute('aria-busy','false')}
+ }catch(e){if(alive(rev)){window.MarsiyasMotion?.clear();app.innerHTML='<section class="card narrow"><h1>Не вдалося відкрити сторінку</h1><p>Перевір з’єднання та повтори спробу.</p><button class="btn block" data-act="retry">Повторити</button><a class="secondary block" href="../#seasons">До клубу</a></section>';console.warn('MS2 page unavailable',e?.code||'')}}finally{if(alive(rev))app.setAttribute('aria-busy','false')}
 }
 async function bootstrap(){
  try{
@@ -156,7 +160,7 @@ async function bootstrap(){
 }
 function pulse(el,cls,ms=2400){if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);setTimeout(()=>el.classList.remove(cls),ms)}
 function feedback(id,t){const x=app.querySelector('[data-live-feedback="'+CSS.escape(id)+'"]');if(x)x.textContent=t;const y=app.querySelector('[data-live-scene="'+CSS.escape(id)+'"] .city-note');if(y){y.hidden=false;y.textContent=t}}
-function liveHot(el){const id=el.dataset.live,h=conf.scene?.[id]?.hot.find(x=>x.id===el.dataset.hot);if(!h)return;const scene=app.querySelector('[data-live-scene="'+CSS.escape(id)+'"]');if(h.kind==='link')location.hash=h.to;else if(h.kind==='scroll')$(h.to)?.scrollIntoView({behavior:motion?'smooth':'auto'});else if(isDetailPulse(id,h)){pulse(scene,'pulsing-'+h.channel);pulse(scene?.querySelector('[data-hot="'+CSS.escape(h.id)+'"]'),'burst');dialog(h.label,'<p>'+esc(h.text||'')+'</p>')}else if(h.kind==='actor'){pulse(scene?.querySelector('[data-hot="'+CSS.escape(h.id)+'"]'),'reacting',800);const msg=h.actor?.text||h.label;feedback(id,msg);dialog(h.actor?.name||h.label,actorPortrait(h.art,h.label)+'<p>'+esc(msg)+'</p>'+(h.profileLink?'<a class="btn block" href="#character/'+esc(h.profile)+'" data-act="close">До профілю →</a>':''))}else if(h.kind==='inspect'){feedback(id,'Відкрито: '+h.label);dialog(h.label,img(h.art,h.label)+'<p>'+esc(h.text||'')+'</p>'+(h.to?'<a class="btn block" href="#'+esc(h.to)+'" data-act="close">'+esc(h.action||'Відкрити матеріал →')+'</a>':''))}}
+function liveHot(el){const id=el.dataset.live,h=conf.scene?.[id]?.hot.find(x=>x.id===el.dataset.hot);if(!h)return;const scene=app.querySelector('[data-live-scene="'+CSS.escape(id)+'"]');if(h.kind==='link')location.hash=h.to;else if(h.kind==='scroll')$(h.to)?.scrollIntoView({behavior:motion?'smooth':'auto'});else if(isDetailPulse(id,h)){pulse(scene,'pulsing-'+h.channel);pulse(scene?.querySelector('[data-hot="'+CSS.escape(h.id)+'"]'),'burst');dialog(h.label,'<p>'+esc(h.text||'')+'</p>')}else if(h.kind==='actor'){window.MarsiyasMotion?.react(el);pulse(scene?.querySelector('[data-hot="'+CSS.escape(h.id)+'"]'),'reacting',800);const msg=h.actor?.text||h.label;feedback(id,msg);dialog(h.actor?.name||h.label,actorPortrait(h.art,h.label)+'<p>'+esc(msg)+'</p>'+(h.profileLink?'<a class="btn block" href="#character/'+esc(h.profile)+'" data-act="close">До профілю →</a>':''))}else if(h.kind==='inspect'){feedback(id,'Відкрито: '+h.label);dialog(h.label,img(h.art,h.label)+'<p>'+esc(h.text||'')+'</p>'+(h.to?'<a class="btn block" href="#'+esc(h.to)+'" data-act="close">'+esc(h.action||'Відкрити матеріал →')+'</a>':''))}}
 async function runAction(el){const a=el.dataset.act,n=Number(el.dataset.n);if(a==='close'){close();return}if(a==='retry'){await render();return}
  if(a==='join'&&!loaded&&uid){const r=await table('memberships').insert({user_id:uid,season_id:SEASON});if(r.error&&r.error.code!=='23505')throw r.error;await checkProgress();loaded=true;location.hash='start';await render();return}
  if(!loaded||!uid)return;
