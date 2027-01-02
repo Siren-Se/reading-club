@@ -12,8 +12,8 @@
 .scene[data-live-scene="office-lemurs"] .hotpoint[data-hot="block"] .sprite-art{animation:daisy-block 6.8s ease-in-out infinite;transform-origin:center}
 .scene[data-live-scene="office-lemurs"] .hotpoint[data-hot="block"]::after{display:none}
 .scene[data-live-scene="office-lemurs"] .hotpoint[data-hot="block"] .hot-badge{animation:daisy-badge 6.8s ease-in-out infinite}
-@keyframes daisy-block{0%,100%{transform:translateY(0) rotate(-7deg)}45%,56%{transform:translateY(-9cqw) rotate(8deg)}}
-@keyframes daisy-badge{0%,100%{translate:0 0}45%,56%{translate:0 -9cqw}}
+@keyframes daisy-block{0%,100%{transform:translateY(0) rotate(-7deg)}45%,56%{transform:translateY(-6cqw) rotate(8deg)}}
+@keyframes daisy-badge{0%,100%{translate:0 0}45%,56%{translate:0 -6cqw}}
 .scene[data-live-scene="office-lemurs"] .office-world .inside-drop{animation-duration:calc(var(--dur) * 1.6);opacity:.32}
 .scene[data-live-scene="office-lemurs"] .office-plant-fx{opacity:.55}
 .scene[data-live-scene="boardroom"] .board-light-beam{opacity:.45;animation:bureau-glow 13s ease-in-out infinite}
@@ -24,3 +24,12 @@
 .no-motion :is(.bureau-drop,.bureau-glow,.bureau-monitor),.no-motion .scene[data-live-scene="office-lemurs"] .hotpoint[data-hot="block"] :is(.sprite-art,.hot-badge){animation:none!important}
 .no-motion .bureau-drop{display:none}
 @media(prefers-reduced-motion:reduce){.bureau-drop,.bureau-glow,.bureau-monitor,.scene[data-live-scene="office-lemurs"] .hotpoint[data-hot="block"] :is(.sprite-art,.hot-badge){animation:none!important}}
+
+/* Reframed first orphanage: light and rain only at their actual locations. */
+.shelter-glow{animation-duration:13s}
+.shelter-glass{clip-path:polygon(0 17%,14% 7%,34% 1%,54% 0,75% 6%,100% 21%,100% 100%,0 100%);}
+.shelter-glass{
+ -webkit-mask-image:linear-gradient(to bottom,#000 0 34%,transparent 34% 37%,#000 37% 62%,transparent 62% 65%,#000 65% 86%,transparent 86% 89%,#000 89% 100%),linear-gradient(to right,#000 0 50%,transparent 50% 55%,#000 55% 100%);
+ mask-image:linear-gradient(to bottom,#000 0 34%,transparent 34% 37%,#000 37% 62%,transparent 62% 65%,#000 65% 86%,transparent 86% 89%,#000 89% 100%),linear-gradient(to right,#000 0 50%,transparent 50% 55%,#000 55% 100%);
+ -webkit-mask-composite:source-in;mask-composite:intersect
+}
