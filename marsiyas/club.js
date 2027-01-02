@@ -3,22 +3,32 @@
 const SEASON='marsiyas', URL='https://ryiwxvvjwrutphhherhi.supabase.co', KEY='sb_publishable_Da-mtVkijGC4mG27Tl0Whg_f9Vk2HOO';
 const $=id=>document.getElementById(id), app=$('app'), nav=$('nav'), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let db,user,uid=null,profile,prog=-1,sealed=false,conf={},revision=0,busy=false,refreshTimer=null,toastTimer=null,focusBack=null;
+let cfgCache=null;
 let motion=!matchMedia('(prefers-reduced-motion: reduce)').matches,mapChoice='',assetCache=new Map(),chatData=[],thisPath='',loaded=false;
 const actorMotions={"char-linus":{"sheet":"motion-linus","frames":3,"emotion":"emotion-linus","portraits":3,"w":234,"h":350},"char-arthur":{"sheet":"motion-arthur","frames":3,"emotion":"emotion-arthur","portraits":3,"w":234,"h":350},"char-zoe":{"sheet":"motion-zoe","frames":3,"emotion":"emotion-zoe","portraits":3,"w":234,"h":350},"char-talia":{"sheet":"motion-talia","frames":3,"emotion":"emotion-talia","portraits":3,"w":234,"h":350},"char-theodore":{"sheet":"motion-theodore","frames":4,"emotion":"emotion-theodore","portraits":3,"w":350,"h":234},"char-phee":{"sheet":"motion-phee","frames":3,"emotion":"emotion-phee","portraits":3,"w":234,"h":350},"char-sal":{"sheet":"motion-sal","frames":3,"emotion":"emotion-sal","portraits":3,"w":234,"h":350},"char-chauncey":{"sheet":"motion-chauncey","frames":5,"emotion":"emotion-chauncey","portraits":3,"w":290,"h":350},"char-lucy":{"sheet":"motion-lucy","frames":3,"emotion":"emotion-lucy","portraits":3,"w":234,"h":350},"char-calliope":{"sheet":"motion-calliope","frames":7,"emotion":"emotion-calliope","portraits":3,"w":350,"h":320}};
 const err=r=>{if(r.error)throw r.error;return r.data}, table=name=>db.from(name), alive=rev=>rev===revision&&uid&&user?.id===uid;
 function status(m){$('toast').hidden=false;$('toast').textContent=m;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4000)}
-function clearPrivate(){window.MarsiyasActions?.clear();window.MarsiyasMotion?.clear();revision++;uid=null;user=null;profile=null;prog=-1;sealed=false;conf={};assetCache.clear();app.style?.removeProperty("--leaf-art");chatData=[];loaded=false;clearInterval(refreshTimer);nav.replaceChildren();nav.hidden=true;$('brand-img').hidden=true;close();app.replaceChildren();$('world-ambient').replaceChildren()}
-function gatePage(title,msg,link='../#seasons',label='До клубу'){app.innerHTML='<div class="narrow"><section class="card"><h1>'+esc(title)+'</h1><p>'+esc(msg)+'</p><a class="btn block" href="'+esc(link)+'">'+esc(label)+'</a></section></div>';app.setAttribute('aria-busy','false');nav.hidden=true}
+function clearPrivate(){window.MarsiyasActions?.clear();window.MarsiyasMotion?.clear();revision++;uid=null;user=null;profile=null;prog=-1;sealed=false;conf={};cfgCache=null;assetCache.clear();app.style?.removeProperty("--leaf-art");chatData=[];loaded=false;clearInterval(refreshTimer);nav.replaceChildren();nav.hidden=true;$('page-loading').hidden=true;$('brand-img').hidden=true;close();app.replaceChildren();$('world-ambient').replaceChildren()}
+function gatePage(title,msg,link='../#seasons',label='До клубу'){$('page-loading').hidden=true;app.innerHTML='<div class="narrow"><section class="card"><h1>'+esc(title)+'</h1><p>'+esc(msg)+'</p><a class="btn block" href="'+esc(link)+'">'+esc(label)+'</a></section></div>';app.setAttribute('aria-busy','false');nav.hidden=true}
 function dialog(title,content){window.MarsiyasActions?.stop();focusBack=document.activeElement;$('dialog').innerHTML='<div class="row spread"><h2 id="dialog-title">'+esc(title)+'</h2><button class="secondary" data-act="close" aria-label="Закрити">×</button></div>'+content;$('overlay').hidden=false;$('dialog').querySelector('button')?.focus()}
 function close(){$('overlay').hidden=true;$('dialog').replaceChildren();if(focusBack?.isConnected){focusBack.focus();window.MarsiyasMotion?.react(focusBack.closest?.('.hotpoint.actor')||focusBack)}focusBack=null}
 function img(id,alt=''){const src=assetCache.get(id);return src?'<img style="width:min(170px,100%);max-height:220px;object-fit:contain" src="'+src+'" alt="'+esc(alt)+'">':''}
-async function checkProgress(){const r=err(await db.rpc('rc_ms2_status'));if(!Number.isInteger(r?.progress)||r.progress<0||r.progress>12)throw Error('access');prog=r.progress;sealed=r.sealed===true}
+async function checkProgress(){const r=err(await db.rpc('rc_ms2_status'));if(!Number.isInteger(r?.progress)||r.progress<0||r.progress>12)throw Error('access');prog=r.progress;sealed=r.sealed===true;if(cfgCache?.progress!==prog)cfgCache=null}
 async function loadAssets(ids,rev,strict=true){
  const wanted=[];for(const id of new Set(ids)){if(assetCache.has(id)){const value=assetCache.get(id);assetCache.delete(id);assetCache.set(id,value)}else wanted.push(id)}if(!wanted.length)return;
- for(let i=0;i<wanted.length;i+=5){const sub=wanted.slice(i,i+5);const rows=err(await table('ms2_assets').select('slug,payload').in('slug',sub));if(!alive(rev))return;
+ const batch=async sub=>{const rows=err(await table('ms2_assets').select('slug,payload').in('slug',sub));if(!alive(rev))return;
   for(const row of rows??[])if(sub.includes(row.slug)&&/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(row.payload))assetCache.set(row.slug,row.payload);
   if(strict&&sub.some(k=>!assetCache.has(k)))throw Error('missing art');
- }
+ };
+ // Two primary requests at most; optional atlases remain low-priority.
+ const width=strict?10:5;
+ for(let i=0;i<wanted.length;i+=width){if(!alive(rev))return;const jobs=[batch(wanted.slice(i,i+5))];if(strict&&i+5<wanted.length)jobs.push(batch(wanted.slice(i+5,i+10)));await Promise.all(jobs)}
+}
+async function readConfig(rev,progress){
+ if(cfgCache?.progress===progress&&cfgCache.uid===uid&&Date.now()-cfgCache.at<60000)return cfgCache.content;
+ const content=err(await table('ms2_config').select('content').eq('progress',progress).single()).content;
+ if(alive(rev)&&prog===progress)cfgCache={uid,progress,content,at:Date.now()};
+ return content;
 }
 // Retain current scene art; cap retained previous scene data independently
 // of how many additional animation atlases are added to the season.
@@ -28,6 +38,37 @@ function trimAssetCache(keep,limit=8*1024*1024){
 }
 function currentHash(){const h=location.hash.slice(1);if(h==='chat/0')return 'chat';return /^[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(h)?h:(prog===0?'start':prog===12?'finale':'island')}
 function navigation(path){const group=path.split('/')[0],active=group==='reading'||group==='stage'?'reading':group==='chat'?'chat':['cottage','cottage-outside','journal','letter','treasures','music','finale','keepsake'].includes(group)?'cottage':'island';nav.innerHTML=[['island','⌂','Острів'],['reading','▤','Читання'],['cottage','✿','Будиночок'],['chat','◔','Розмови']].map(([id,icon,label])=>'<a href="#'+id+'" '+(active===id?'class="active" aria-current="page"':'')+'><span class="glyph" aria-hidden="true">'+icon+'</span>'+label+'</a>').join('');nav.hidden=false}
+// Keep navigation aligned with the reader's current progress, not the
+// chapter in which a previously visited location was first unlocked.
+const journeyChapters=['Розділи 1–3','Розділи 4–5','Розділи 6–7','Розділи 8–9','Розділ 10','Розділи 11–13','Розділ 14','Розділ 15','Розділ 16','Розділи 17–18','Розділ 19','Епілог'];
+const journeyPlaces=new Set(['house','garden','city','city-home','city-home-inside','city-office','city-visit','city-council','city-jenkins','station','crossing','beach','entrance','forest','zoe-home','village','salt-road','cottage-outside','characters','music','report','memory','typewriter','treasures']);
+function journeyNext(progress){return progress===12?{href:'#finale',label:'До фіналу →'}:{href:'#stage/'+(progress+1),label:(progress===0?'Почати · ':'Продовжити · ')+journeyChapters[progress]+' →'}}
+function journeyHtml(html,path,progress,hasLetter){
+ const next=journeyNext(progress),link='<a class="btn block" href="'+next.href+'">'+next.label+'</a>';
+ if(path==='letter'&&progress<12){
+  html=html.replace('<a class="btn block" href="#reading">До читання →</a>',hasLetter?link:'<a class="secondary block" href="'+next.href+'">'+(progress===0?'Почати читання без листа →':'Продовжити читання без листа →')+'</a>');
+ }
+ if(path==='start'&&progress===12){
+  html=html.replace(/<a class="secondary block" href="#letter">[^<]*<\/a>/,'<a class="secondary block" href="#letter">'+(hasLetter?'Відкрити свій лист':'Лист до себе')+'</a>').replace('Можеш одразу перейти до читання без листа.','Твоя подорож завершена. Можеш повернутися до своїх спогадів.');
+ }
+ if(path==='reading'&&(progress>0||hasLetter)){
+  html=html.replace('<a class="stage-entry" href="#start"><span class="num">✉</span><span><strong>Перед початком</strong><small>Необов’язковий лист до себе</small>', '<a class="stage-entry" href="#letter"><span class="num">✉</span><span><strong>Лист до себе</strong><small>'+(hasLetter?(progress===12?'Можна відкрити':'Запечатано до епілогу'):(progress===12?'Лист не залишено':'Необов’язково'))+'</small>');
+ }
+ if(path==='cottage'){
+  html=html.replace('<strong>Лист до себе</strong><small>Написати лист</small>','<strong>Лист до себе</strong><small>'+(hasLetter?(progress===12?'Можна відкрити':'Запечатано'):(progress===12?'Лист не залишено':'Написати лист'))+'</small>');
+ }
+ if(/^stage\/\d+$/.test(path)&&Number(path.split('/')[1])<=progress){
+  // Newly unlocked places are easy to find, but exploration is voluntary.
+  if(progress<12&&Number(path.split('/')[1])===progress){
+   html=html.replace(/<div class="stage-quick">(<a class="btn block"[^>]*>[^<]*<\/a>)<button class="secondary block" data-act="openings"[^>]*>[^<]*<\/button><\/div>/,(_,a)=>'<div class="stage-quick"><button class="btn block" data-act="openings">Переглянути нові відкриття ↓</button>'+a.replace('class="btn block"','class="secondary block"')+'</div>');
+  }
+  if(Number(path.split('/')[1])===12)html=html.replace('<h2>Продовжити читання</h2>','<h2>Завершення подорожі</h2>');
+ }
+ if((journeyPlaces.has(path)||/^(room|spot|character)\//.test(path))&&!html.includes('href="'+next.href+'"')){
+  html+='<section class="narrow journey-return" aria-label="Подальший шлях">'+link+'</section>';
+ }
+ return html;
+}
 // Motion is decorative by default. Only content, characters and destinations are actionable.
 const detailPulses=new Set(['rain-street:shelter','rain-home-inside:bed','class:board','class:map','class:compass','forest:leaf','icecream:vanilla','icecream:berry','icecream:pistachio','station:phone']);
 const isDetailPulse=(id,h)=>h.kind==='pulse'&&detailPulses.has(id+':'+h.id);
@@ -163,7 +204,7 @@ async function hydrate(path,rev){
  if(jf&&Number.isInteger(n)){const row=err(await table('journal_entries').select('notes,favorite_quote,emotion').eq('user_id',uid).eq('season_id',SEASON).eq('stage_no',n).maybeSingle());if(!alive(rev))return;
  if(row){const [note,detail]=splitNote(row.notes);jf.elements.note.value=note;jf.elements.detail.value=detail;jf.elements.quote.value=row.favorite_quote??'';const emotion=row.emotion==='other'?8:emotions.indexOf(row.emotion??null);const el=jf.querySelector('[name="emotion"][value="'+Math.max(0,emotion)+'"]');if(el)el.checked=true;jf.querySelector('.journal-save-status').textContent='Є запис за цей етап.'}}
  if(pf&&Number.isInteger(n)){const row=err(await table('reader_votes').select('choice').eq('user_id',uid).eq('season_id',SEASON).eq('stage_no',n).maybeSingle());if(!alive(rev))return;if(row){const choice=[...pf.querySelectorAll('input[name="vote"]')].find(el=>el.parentElement.textContent.trim()===row.choice);if(choice)choice.checked=true;pf.parentElement.querySelector('.poll-save-status').textContent='✓ Твій голос збережено.'}}
- if(path==='journal'||path==='cottage'){const rows=err(await table('journal_entries').select('stage_no').eq('user_id',uid).eq('season_id',SEASON));if(!alive(rev))return;const ids=new Set(rows.map(r=>r.stage_no));app.querySelectorAll('.journal-list a').forEach(a=>{if(ids.has(Number(a.hash.split('/')[1])))a.querySelector('small').textContent=a.querySelector('small').textContent.replace('Додати запис','Є запис')});const p=app.querySelector('.page-title p');if(path==='journal'&&p)p.textContent=ids.size+' із '+prog+' етапів із записами';if(path==='cottage'){const j=app.querySelector('a[href="#journal"] small'),l=app.querySelector('a[href="#letter"] small');if(j)j.textContent=prog?ids.size+' із '+prog+' етапів із записами':'Записи після етапу 01';if(l)l.textContent=sealed?(prog===12?'Можна відкрити':'Запечатано'):'Написати лист'}}
+ if(path==='journal'||path==='cottage'){const rows=err(await table('journal_entries').select('stage_no').eq('user_id',uid).eq('season_id',SEASON));if(!alive(rev))return;const ids=new Set(rows.map(r=>r.stage_no));app.querySelectorAll('.journal-list a').forEach(a=>{if(ids.has(Number(a.hash.split('/')[1])))a.querySelector('small').textContent=a.querySelector('small').textContent.replace('Додати запис','Є запис')});const p=app.querySelector('.page-title p');if(path==='journal'&&p)p.textContent=ids.size+' із '+prog+' етапів із записами';if(path==='cottage'){const j=app.querySelector('a[href="#journal"] small'),l=app.querySelector('a[href="#letter"] small');if(j)j.textContent=prog?ids.size+' із '+prog+' етапів із записами':'Записи після етапу 01';if(l)l.textContent=sealed?(prog===12?'Можна відкрити':'Запечатано'):(prog===12?'Лист не залишено':'Написати лист')}}
  if(path==='letter'&&sealed&&prog===12){const r=err(await table('ms2_letter').select('body').eq('user_id',uid).single());if(!alive(rev))return;const el=app.querySelector('.personal-letter');if(el)el.textContent=r.body}
  if(path==='keepsake'){const r=err(await table('ms2_keepsake').select('name,place,note').eq('user_id',uid).maybeSingle());if(!alive(rev))return;if(r){const f=app.querySelector('[data-form="final"]');f.elements.name.value=r.name;f.elements.place.value=r.place;f.elements.note.value=r.note;const dest=app.querySelector('.postcard-copy');for(const content of [r.name,r.place?'Моє місце: '+r.place:'',r.note])if(content){const p=document.createElement('p');p.textContent=content;dest.append(p)}}}
  if(path.startsWith('chat')){await chatRefresh(rev);if(alive(rev))refreshTimer=setInterval(()=>{if(alive(rev)&&!document.hidden)chatRefresh(rev).catch(()=>{})},10000)}
@@ -172,24 +213,24 @@ function chatScope(){const n=Number(thisPath.split('/')[1]||0);return n?{channel
 async function chatRefresh(rev){const r=err(await db.rpc('rc_club_discussion',{p_action:'list',p_data:chatScope()}));if(!alive(rev)||!thisPath.startsWith('chat'))return;const box=app.querySelector('.messages');if(!box)return;const bottom=box.scrollHeight-box.scrollTop-box.clientHeight<70;chatData=Array.isArray(r?.messages)?r.messages.slice().reverse():[];box.replaceChildren();if(!chatData.length){const p=document.createElement('p');p.className='empty-msg';p.textContent='Тут поки тихо. Почни розмову!';box.append(p)}for(const m of chatData){const b=document.createElement('div');b.className='bubble'+(m.mine?' mine':'');b.append(document.createTextNode(m.body));const s=document.createElement('small');s.textContent=(m.mine?'Ти':m.author)+' · '+new Date(m.created_at).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'});b.append(s);box.append(b)}if(bottom)box.scrollTop=box.scrollHeight}
 async function render({scroll=true}={}){
  if(!uid||prog<0)return;const rev=++revision;clearInterval(refreshTimer);window.MarsiyasActions?.clear();window.MarsiyasMotion?.clear();close();const path=currentHash();thisPath=path;
- app.setAttribute('aria-busy','true');
+ app.setAttribute('aria-busy','true');$('page-loading').hidden=false;
  try{
  const p=path==='island'&&mapChoice?'island@'+mapChoice:(['letter','start'].includes(path)&&sealed?path+'@sealed':path);
- const [pageResult,cfgResult]=await Promise.all([table('ms2_pages').select('html').eq('progress',prog).eq('path',p).maybeSingle(),table('ms2_config').select('content').eq('progress',prog).single()]);if(!alive(rev))return;const page=err(pageResult);conf=err(cfgResult).content;
+ const [pageResult,content]=await Promise.all([table('ms2_pages').select('html').eq('progress',prog).eq('path',p).maybeSingle(),readConfig(rev,prog)]);if(!alive(rev))return;const page=err(pageResult);conf=content;
  if(!page){window.MarsiyasMotion?.clear();app.innerHTML='<div class="narrow"><section class="card"><h1>Матеріал ще закрито</h1><p>Нові місця з’являться після відповідного етапу.</p><a class="btn block" href="#reading">До читання →</a></section></div>';navigation(path);return}
  const ids=[...page.html.matchAll(/__MS2_ART_([a-z0-9-]+)__/g)].map(m=>m[1]);if(prog>=2)ids.push('cornflower');
  await loadAssets(ids,rev);if(!alive(rev))return;
  const extras=motionIds(ids,page.html),keep=new Set([...ids,...extras]);
- app.innerHTML=page.html.replace(/src="__MS2_ART_([a-z0-9-]+)__"/g,(_,id)=>'data-art-id="'+id+'" src="'+(assetCache.get(id)||'')+'"').replace(/__MS2_ART_([a-z0-9-]+)__/g,(_,id)=>assetCache.get(id)||'').replaceAll('__MS2_LETTER__','');
+ app.innerHTML=journeyHtml(page.html,path,prog,sealed).replace(/src="__MS2_ART_([a-z0-9-]+)__"/g,(_,id)=>'data-art-id="'+id+'" src="'+(assetCache.get(id)||'')+'"').replace(/__MS2_ART_([a-z0-9-]+)__/g,(_,id)=>assetCache.get(id)||'').replaceAll('__MS2_LETTER__','');
  if(prog>=2){$('brand-img').src=assetCache.get('cornflower');$('brand-img').hidden=false}
  navigation(path);simplifyScene();refineRainCity();refineRainHome();ambient();syncMotion();const heading=app.querySelector('h1');document.title=(heading?.textContent||'Марсіяс')+' · Reading Club';
  trimAssetCache(keep);
  // Optional assets must not delay normal navigation, content or hydration.
  // A stale request must never mount animation on a newer scene.
  void (async()=>{if(extras.length)await loadAssets(extras,rev,false).catch(()=>{});if(!alive(rev)||app.querySelector('h1')!==heading)return;trimAssetCache(keep);enhanceMotion();window.MarsiyasActions?.mount(app,assetCache);syncMotion()})().catch(()=>{if(alive(rev)&&app.querySelector('h1')===heading){window.MarsiyasActions?.clear();window.MarsiyasMotion?.clear()}});
- await hydrate(path,rev);if(!alive(rev))return;
  if(scroll){window.scrollTo({top:0,behavior:'instant'});app.focus({preventScroll:true})}
- }catch(e){if(alive(rev)){window.MarsiyasActions?.clear();window.MarsiyasMotion?.clear();app.innerHTML='<section class="card narrow"><h1>Не вдалося відкрити сторінку</h1><p>Перевір з’єднання та повтори спробу.</p><button class="btn block" data-act="retry">Повторити</button><a class="secondary block" href="../#seasons">До клубу</a></section>';console.warn('MS2 page unavailable',e?.code||'')}}finally{if(alive(rev))app.setAttribute('aria-busy','false')}
+ await hydrate(path,rev);if(!alive(rev))return;
+ }catch(e){if(alive(rev)){window.MarsiyasActions?.clear();window.MarsiyasMotion?.clear();app.innerHTML='<section class="card narrow"><h1>Не вдалося відкрити сторінку</h1><p>Перевір з’єднання та повтори спробу.</p><button class="btn block" data-act="retry">Повторити</button><a class="secondary block" href="../#seasons">До клубу</a></section>';console.warn('MS2 page unavailable',e?.code||'')}}finally{if(alive(rev)){app.setAttribute('aria-busy','false');$('page-loading').hidden=true}}
 }
 async function bootstrap(){
  try{
@@ -208,7 +249,7 @@ function feedback(id,t){const x=app.querySelector('[data-live-feedback="'+CSS.es
 function sceneActionButton(id,hot){const label=typeof window!=='undefined'&&window.MarsiyasActions?.label(id,hot);return label?'<button class="btn block" data-act="scene-action" data-live="'+esc(id)+'" data-hot="'+esc(hot)+'">'+esc(motion?label:'Увімкнути анімації: '+label.toLowerCase())+' →</button>':''}
 function liveHot(el){const id=el.dataset.live,h=conf.scene?.[id]?.hot.find(x=>x.id===el.dataset.hot);if(!h)return;const scene=app.querySelector('[data-live-scene="'+CSS.escape(id)+'"]');if(h.kind==='link')location.hash=h.to;else if(h.kind==='scroll')$(h.to)?.scrollIntoView({behavior:motion?'smooth':'auto'});else if(id==='rain-home-inside'&&h.id==='bed'){dialog(h.label,'<p>Калліопа має затишне місце для відпочинку. Поспостерігай, як вона вмоститься в лежанці.</p>'+sceneActionButton(id,'calliope'))}else if(isDetailPulse(id,h)){pulse(scene,'pulsing-'+h.channel);pulse(scene?.querySelector('[data-hot="'+CSS.escape(h.id)+'"]'),'burst');dialog(h.label,'<p>'+esc(h.text||'')+'</p>'+(id==='rain-street'&&h.id==='shelter'?'<p class="small">Придивися до контрасту холодної вулиці й теплого світла у вікнах. Який настрій створює це місто?</p>':''))}else if(h.kind==='actor'){window.MarsiyasMotion?.react(el);pulse(scene?.querySelector('[data-hot="'+CSS.escape(h.id)+'"]'),'reacting',800);const msg=h.actor?.text||h.label;feedback(id,msg);dialog(h.actor?.name||h.label,actorPortrait(h.art,h.label)+'<p>'+esc(msg)+'</p>'+sceneActionButton(id,h.id)+(h.profileLink?'<a class="btn block" href="#character/'+esc(h.profile)+'" data-act="close">До профілю →</a>':''))}else if(h.kind==='inspect'){feedback(id,'Відкрито: '+h.label);dialog(h.label,img(h.art,h.label)+'<p>'+esc(h.text||'')+'</p>'+sceneActionButton(id,h.id)+(h.to?'<a class="btn block" href="#'+esc(h.to)+'" data-act="close">'+esc(h.action||'Відкрити матеріал →')+'</a>':''))}}
 async function runAction(el){const a=el.dataset.act,n=Number(el.dataset.n);if(a==='close'){close();return}if(a==='retry'){await render();return}
- if(a==='join'&&!loaded&&uid){const r=await table('memberships').insert({user_id:uid,season_id:SEASON});if(r.error&&r.error.code!=='23505')throw r.error;await checkProgress();loaded=true;location.hash='start';await render();return}
+ if(a==='join'&&!loaded&&uid){const r=await table('memberships').insert({user_id:uid,season_id:SEASON});if(r.error&&r.error.code!=='23505')throw r.error;await checkProgress();loaded=true;if(location.hash==='#start')await render();else location.hash='start';return}
  if(!loaded||!uid)return;
  if(a==='complete'&&n===prog+1){dialog('Позначити прочитаним?','<p>Після цього відкриються відповідні матеріали та нові місця.</p><button class="btn block" data-act="confirmComplete" data-n="'+n+'">Так, прочитано</button>');return}
  if(a==='confirmComplete'&&n===prog+1){const r=await table('stage_progress').insert({user_id:uid,season_id:SEASON,stage_no:n});if(r.error&&r.error.code!=='23505')throw r.error;await checkProgress();await render();status('✿ Етап прочитано. Нова волошка у твоєму саду!');return}
