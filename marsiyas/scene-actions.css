@@ -7,3 +7,13 @@
 .hotpoint.sprite.action-carried .hot-badge{opacity:0}
 html.no-motion .action-walk-art{opacity:0!important}
 html.no-motion .hotpoint.actor.action-walking .natural-original{opacity:1!important}
+
+/* The street's painted turning keyframes accompany the walking atlas. */
+.natural-actor>.action-pose-art{
+ position:absolute;inset:0;display:block;background-size:300% 100%;
+ background-position:0 50%;background-repeat:no-repeat;pointer-events:none;opacity:0
+}
+.hotpoint.actor.action-posing .action-pose-art{opacity:1}
+.hotpoint.actor.action-posing :is(.rig-canvas,.natural-original,.pose-sheet){opacity:0!important}
+html.no-motion .action-pose-art{opacity:0!important}
+html.no-motion .hotpoint.actor.action-posing .natural-original{opacity:1!important}
