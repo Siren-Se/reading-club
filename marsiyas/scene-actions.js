@@ -6,7 +6,7 @@ const paths={
  'rain-street':{linus:[52,89]},
  'office':{linus:[52,83]},
  'station':{linus:[43,72.5],calliope:[64,83]},
- 'house':{linus:[42,90],arthur:[55,82],calliope:[60,95]},
+ 'house':{linus:[49.5,85],arthur:[49,76],calliope:[65,92]},
  'rain-home-inside':{calliope:[79,76]},
  'cottage-interior':{calliope:[73,87]},
  'entrance':{arthur:[66,87],calliope:[58,93]},
@@ -22,7 +22,9 @@ const depth=(start,end)=>clamp(1+(end-start)*.018,.85,1.12);
 // Scale in proportion to distance from this horizon, rather than treating
 // all different scene depths as having the same linear calibration.
 const stationDepth=(start,end)=>clamp((end-41.9)/Math.max(1,start-41.9),.78,1.25);
-const sceneDepth=(scene,start,end)=>scene==='station'?stationDepth(start,end):depth(start,end);
+// The painted sea horizon on the Arthur house plate sits at 40.5%.
+const houseDepth=(start,end)=>clamp((end-40.5)/Math.max(1,start-40.5),.78,1.25);
+const sceneDepth=(scene,start,end)=>scene==='station'?stationDepth(start,end):scene==='house'?houseDepth(start,end):depth(start,end);
 const frameAt=(distance,width)=>Math.floor((distance/Math.max(4,width*.48))*8)%8;
 const walk=(p)=>({type:'walk',p}), wait=(ms)=>({type:'wait',ms});
 // A quiet walk down the pavement, with the previously painted front,
@@ -80,7 +82,7 @@ function plan(scene,id,origin,prop,poses=true){
  }
  const dest=paths[scene]?.[id];return dest?[walk(dest),wait(650),walk(origin)]:[];
 }
-if(typeof module==='object'&&module.exports)module.exports={paths,sheets,plan,depth,stationDepth,sceneDepth,frameAt,distance};
+if(typeof module==='object'&&module.exports)module.exports={paths,sheets,plan,depth,stationDepth,houseDepth,sceneDepth,frameAt,distance};
 if(!root||!root.document)return;
 const d=root.document;
 let entries=[],active=null,raf=0,timer=0,enabled=false,epoch=0,lastAuto=0,cityWalked=false,stationMoved=false;
