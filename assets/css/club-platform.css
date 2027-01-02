@@ -69,3 +69,18 @@
 .cp-home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .cp-home-links a{padding:12px 7px;font-size:13px;min-height:44px;display:flex;align-items:center;justify-content:center}
 @media(max-width:390px){.cp-feature-body{grid-template-columns:82px minmax(0,1fr);gap:10px}.cp-edition-cover .cp-edition-num{font-size:8px}.cp-edition-cover .cp-edition-mark{font-size:28px}.cp-feature h2{font-size:22px}}
+
+/* Unified profile. Legacy widgets are retained only for API failure. */
+.cp-profile-ready #profile-books,.cp-profile-ready #profile-tickets,.cp-profile-ready #profile-memento,.cp-profile-ready #profile-stats,.cp-profile-ready #profile-stats-empty,#profile-collection{display:none!important}
+#cp-profile-books{display:grid;gap:12px}
+#cp-profile-books .cp-book-card{min-height:0;align-items:start}
+#cp-profile-books .cp-book-info h3{hyphens:auto;overflow-wrap:break-word}
+#cp-profile-books .cp-book-info .primary{min-height:44px}
+.cp-profile-private{display:grid;gap:10px;margin-top:5px}
+.cp-profile-private h3{font:600 21px/1.25 Georgia,serif;margin:0;color:#193c30}
+.cp-profile-private .cp-book-card{border-color:#afc4c8;background:#edf3f0}
+.cp-passport-pending{background:#f7f3e9;border-style:dashed}
+.cp-passport-pending>span{background:#e8e4d7}
+.cp-journal-book{margin-top:15px;padding:13px;border:1px solid #dacdb4;border-radius:11px;background:#fffaf0;min-width:0}
+.cp-journal-book h3{margin:0 0 10px;font:600 20px/1.2 Georgia,serif;color:#193c30;overflow-wrap:break-word}
+.cp-journal-book .cp-journal-entry:last-child{padding-bottom:0;margin-bottom:0}
