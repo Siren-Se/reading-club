@@ -1,0 +1,26 @@
+/* Season 002 • UMM and the first inspection. Rain remains behind the
+   glass, lamps warm the surrounding painted light, and markers open content. */
+.scene[data-live-scene="office-jenkins"]{aspect-ratio:2/3!important}
+.bureau-world{pointer-events:none;isolation:isolate}
+.bureau-glass{position:absolute;overflow:hidden;clip-path:polygon(0 10%,15% 0,85% 0,100% 10%,100% 100%,0 100%);-webkit-mask-image:repeating-linear-gradient(0deg,#000 0 27%,transparent 27% 29%,#000 29% 32%);mask-image:repeating-linear-gradient(0deg,#000 0 27%,transparent 27% 29%,#000 29% 32%)}
+.bureau-drop{position:absolute;top:-15%;left:var(--drop-x);height:7%;width:1px;background:linear-gradient(transparent,#e1edf6aa);opacity:0;animation:bureau-rain var(--drop-time) linear infinite;animation-delay:var(--drop-delay)}
+@keyframes bureau-rain{0%{top:-10%;opacity:0}15%{opacity:.5}85%{opacity:.3}100%{top:105%;opacity:0}}
+.bureau-glow{position:absolute;background:radial-gradient(ellipse,#ffe4aa58,transparent 70%);mix-blend-mode:screen;animation:bureau-glow 11s ease-in-out infinite;animation-delay:var(--glow-delay);pointer-events:none}
+@keyframes bureau-glow{0%,100%{opacity:.48}50%{opacity:.88}}
+.bureau-monitor{position:absolute;border-radius:12%;background:#b4ddad16;box-shadow:inset 0 0 5px #c3f7b660;animation:bureau-screen 7s ease-in-out infinite;mix-blend-mode:screen}
+@keyframes bureau-screen{0%,100%{opacity:.28}50%{opacity:.73}}
+.scene[data-live-scene="office-lemurs"] .hotpoint[data-hot="block"] .sprite-art{animation:daisy-block 6.8s ease-in-out infinite;transform-origin:center}
+.scene[data-live-scene="office-lemurs"] .hotpoint[data-hot="block"]::after{display:none}
+.scene[data-live-scene="office-lemurs"] .hotpoint[data-hot="block"] .hot-badge{animation:daisy-badge 6.8s ease-in-out infinite}
+@keyframes daisy-block{0%,100%{transform:translateY(0) rotate(-7deg)}45%,56%{transform:translateY(-9cqw) rotate(8deg)}}
+@keyframes daisy-badge{0%,100%{translate:0 0}45%,56%{translate:0 -9cqw}}
+.scene[data-live-scene="office-lemurs"] .office-world .inside-drop{animation-duration:calc(var(--dur) * 1.6);opacity:.32}
+.scene[data-live-scene="office-lemurs"] .office-plant-fx{opacity:.55}
+.scene[data-live-scene="boardroom"] .board-light-beam{opacity:.45;animation:bureau-glow 13s ease-in-out infinite}
+.scene[data-live-scene="boardroom"] .board-floor-glow{opacity:.5}
+.scene[data-live-scene="boardroom"] .board-dot{display:none}
+.scene[data-live-scene="office"] .hotpoint[data-hot="visit"]{display:none}
+.bureau-travel{margin-top:12px}
+.no-motion :is(.bureau-drop,.bureau-glow,.bureau-monitor),.no-motion .scene[data-live-scene="office-lemurs"] .hotpoint[data-hot="block"] :is(.sprite-art,.hot-badge){animation:none!important}
+.no-motion .bureau-drop{display:none}
+@media(prefers-reduced-motion:reduce){.bureau-drop,.bureau-glow,.bureau-monitor,.scene[data-live-scene="office-lemurs"] .hotpoint[data-hot="block"] :is(.sprite-art,.hot-badge){animation:none!important}}

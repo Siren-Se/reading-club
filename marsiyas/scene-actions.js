@@ -4,6 +4,7 @@
 'use strict';
 const paths={
  'rain-street':{linus:[52,89]},
+ 'office':{linus:[52,83]},
  'station':{linus:[38,89],calliope:[60,93]},
  'house':{linus:[42,90],arthur:[55,82],calliope:[60,95]},
  'rain-home-inside':{calliope:[79,76]},

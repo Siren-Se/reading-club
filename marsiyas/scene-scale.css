@@ -14,10 +14,10 @@
 /* rain-home-inside */
 .scene[data-live-scene="rain-home-inside"] .hotpoint.sprite[data-hot="calliope"] { --hx: 68% !important; --hy: 83% !important; --hs: 18.356% !important; --anchor-x: -47.031%; --anchor-y: -94.017%; --ground-gap: 5.983%; --visible-w: 70.938%; --visible-h: 89.402%; --visible-x: 47.031%; --visible-y: 49.316%; --visible-top: 4.615%; --visible-right: 82.500%; left: var(--hx); top: var(--hy); width: var(--hs); }
 /* office */
-.scene[data-live-scene="office"] .hotpoint.sprite[data-hot="linus"] { --hx: 26% !important; --hy: 96.5% !important; --hs: 41% !important; --anchor-x: -50.000%; --anchor-y: -99.062%; --ground-gap: 0.938%; --visible-w: 66.276%; --visible-h: 97.969%; --visible-x: 50.000%; --visible-y: 50.078%; --visible-top: 1.094%; --visible-right: 83.138%; left: var(--hx); top: var(--hy); width: var(--hs); }
-.scene[data-live-scene="office"] .hotpoint.sprite[data-hot="jenkins-neutral"] { --hx: 86.5% !important; --hy: 82.5% !important; --hs: 31.2% !important; --anchor-x: -48.478%; --anchor-y: -99.375%; --ground-gap: 0.625%; --visible-w: 33.255%; --visible-h: 98.750%; --visible-x: 48.478%; --visible-y: 50.000%; --visible-top: 0.625%; --visible-right: 65.105%; left: var(--hx); top: var(--hy); width: var(--hs); }
+.scene[data-live-scene="office"] .hotpoint.sprite[data-hot="linus"] { --hx: 61% !important; --hy: 85% !important; --hs: 34% !important; --anchor-x: -50.000%; --anchor-y: -99.062%; --ground-gap: 0.938%; --visible-w: 66.276%; --visible-h: 97.969%; --visible-x: 50.000%; --visible-y: 50.078%; --visible-top: 1.094%; --visible-right: 83.138%; left: var(--hx); top: var(--hy); width: var(--hs); }
+.scene[data-live-scene="office-jenkins"] .hotpoint.sprite[data-hot="jenkins-neutral"] { --hx: 41% !important; --hy: 73% !important; --hs: 34% !important; --anchor-x: -48.478%; --anchor-y: -99.375%; --ground-gap: 0.625%; --visible-w: 33.255%; --visible-h: 98.750%; --visible-x: 48.478%; --visible-y: 50.000%; --visible-top: 0.625%; --visible-right: 65.105%; left: var(--hx); top: var(--hy); width: var(--hs); }
 /* office-lemurs */
-.scene[data-live-scene="office-lemurs"] .hotpoint.sprite[data-hot="orphanage-director-neutral"] { --hx: 59% !important; --hy: 85% !important; --hs: 37.6% !important; --anchor-x: -49.766%; --anchor-y: -99.375%; --ground-gap: 0.625%; --visible-w: 60.187%; --visible-h: 98.750%; --visible-x: 49.766%; --visible-y: 50.000%; --visible-top: 0.625%; --visible-right: 79.859%; left: var(--hx); top: var(--hy); width: var(--hs); }
+.scene[data-live-scene="office-lemurs"] .hotpoint.sprite[data-hot="orphanage-director-neutral"] { --hx: 61% !important; --hy: 76% !important; --hs: 33% !important; --anchor-x: -49.766%; --anchor-y: -99.375%; --ground-gap: 0.625%; --visible-w: 60.187%; --visible-h: 98.750%; --visible-x: 49.766%; --visible-y: 50.000%; --visible-top: 0.625%; --visible-right: 79.859%; left: var(--hx); top: var(--hy); width: var(--hs); }
 /* boardroom */
 .scene[data-live-scene="boardroom"] .hotpoint.sprite[data-hot="werner"] { --hx: 73% !important; --hy: 80% !important; --hs: 31% !important; --anchor-x: -48.595%; --anchor-y: -99.219%; --ground-gap: 0.781%; --visible-w: 46.136%; --visible-h: 98.281%; --visible-x: 48.595%; --visible-y: 50.078%; --visible-top: 0.938%; --visible-right: 71.663%; left: var(--hx); top: var(--hy); width: var(--hs); }
 .scene[data-live-scene="boardroom"] .hotpoint.sprite[data-hot="rules"] { --hx: 24% !important; --hy: 77% !important; --hs: 5.4% !important; --anchor-x: -49.062%; --anchor-y: -50.312%; --ground-gap: 3.333%; --visible-w: 91.042%; --visible-h: 92.708%; --visible-x: 49.062%; --visible-y: 50.312%; --visible-top: 3.958%; --visible-right: 94.583%; left: var(--hx); top: var(--hy); width: var(--hs); }
@@ -104,7 +104,7 @@
 .scene[data-live-scene="finale"] .hotpoint.sprite[data-hot="butterfly"] { --hx: 86% !important; --hy: 64% !important; --hs: 4.3% !important; --anchor-x: -50.104%; --anchor-y: -50.469%; --ground-gap: 13.125%; --visible-w: 80.208%; --visible-h: 72.812%; --visible-x: 50.104%; --visible-y: 50.469%; --visible-top: 14.062%; --visible-right: 90.208%; left: var(--hx); top: var(--hy); width: var(--hs); }
 
 /* Edge-safe interaction markers stay inside the illustration at phone widths. */
-.scene[data-live-scene="office"] .hotpoint.sprite[data-hot="jenkins-neutral"] .hot-badge,
+.scene[data-live-scene="office-jenkins"] .hotpoint.sprite[data-hot="jenkins-neutral"] .hot-badge,
 .scene[data-live-scene="living"] .hotpoint.sprite[data-hot="linus"] .hot-badge,
 .scene[data-live-scene="kitchen"] .hotpoint.sprite[data-hot="arthur"] .hot-badge,
 .scene[data-live-scene="entrance"] .hotpoint.sprite[data-hot="arthur"] .hot-badge,
@@ -112,3 +112,9 @@
 
 /* These backgrounds are 3:4, not 2:3. Keep the source geometry intact. */
 .scene[data-live-scene="office-lemurs"], .scene[data-live-scene="boardroom"] { aspect-ratio: 3/4 !important; }
+
+.scene[data-live-scene="office"] .hotpoint.sprite[data-hot="gunter"] { --hx: 82% !important; --hy: 68% !important; --hs: 27% !important; --anchor-x: -51.639%; --anchor-y: -97.969%; --ground-gap: 2.031%; --visible-w: 49.883%; --visible-h: 96.719%; --visible-x: 51.639%; --visible-y: 49.609%; --visible-top: 1.250%; --visible-right: 76.581%; left: var(--hx); top: var(--hy); width: var(--hs); }
+
+.scene[data-live-scene="office-lemurs"] .hotpoint.sprite[data-hot="daisy"] { --hx: 43% !important; --hy: 87% !important; --hs: 27% !important; --anchor-x: -48.946%; --anchor-y: -98.594%; --ground-gap: 1.406%; --visible-w: 44.028%; --visible-h: 97.188%; --visible-x: 48.946%; --visible-y: 50.000%; --visible-top: 1.406%; --visible-right: 70.960%; left: var(--hx); top: var(--hy); width: var(--hs); }
+
+.scene[data-live-scene="office-lemurs"] .hotpoint.sprite[data-hot="block"] { --hx: 72% !important; --hy: 76% !important; --hs: 13% !important; --anchor-x: -48.958%; --anchor-y: -51.250%; --ground-gap: 13.125%; --visible-w: 65.000%; --visible-h: 71.250%; --visible-x: 48.958%; --visible-y: 51.250%; --visible-top: 15.625%; --visible-right: 81.458%; left: var(--hx); top: var(--hy); width: var(--hs); }
